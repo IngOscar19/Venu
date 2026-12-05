@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,6 +8,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../../core/theme/broncos_theme.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../data/ordenes_repository.dart';
+import '../data/pagos_repository.dart';
 
 class PagoWebviewScreen extends StatefulWidget {
   final String checkoutUrl;
@@ -21,18 +24,71 @@ class PagoWebviewScreen extends StatefulWidget {
   State<PagoWebviewScreen> createState() => _PagoWebviewScreenState();
 }
 
-class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
+class _PagoWebviewScreenState extends State<PagoWebviewScreen>
+    with WidgetsBindingObserver {
+  final OrdenesRepository _ordenesRepo = OrdenesRepository();
+  final PagosRepository _pagosRepo = PagosRepository();
+
   WebViewController? _controller;
+  StreamSubscription<Uri>? _deepLinkSub;
   bool _isLoading = true;
+  bool _verificandoRetorno = false;
+  String? _ultimoFallbackUrl;
+  bool _navegado = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _escucharDeepLinks();
+
     if (kIsWeb) {
       _isLoading = false;
       _abrirEnNavegadorExterno();
     } else {
       _inicializarWebView();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _deepLinkSub?.cancel();
+    super.dispose();
+  }
+
+  /// Escucha el deep link miapp://pago-resultado cuando el usuario paga desde Chrome externo.
+  void _escucharDeepLinks() {
+    if (kIsWeb) return;
+    try {
+      _deepLinkSub = AppLinks().uriLinkStream.listen((Uri uri) {
+        _evaluarUrl(uri.toString());
+      });
+    } catch (_) {}
+  }
+
+  /// Si el usuario salió a Chrome externo o a la app de su banco y regresa manualmente a Venú,
+  /// consultamos de inmediato al servidor si la orden ya quedó pagada para avanzar automáticamente.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_navegado && mounted) {
+      _verificarEstadoOrdenAlRegresar();
+    }
+  }
+
+  Future<void> _verificarEstadoOrdenAlRegresar() async {
+    if (_verificandoRetorno || _navegado || !mounted) return;
+    _verificandoRetorno = true;
+    try {
+      await _pagosRepo.confirmarPago(ordenId: widget.ordenId);
+      final orden = await _ordenesRepo.getOrden(widget.ordenId);
+      if (orden.estaPagada && !_navegado && mounted) {
+        _irAResultado('approved');
+      }
+    } catch (_) {
+      // Si aún sigue pendiente, el usuario puede continuar pagando normalmente.
+    } finally {
+      _verificandoRetorno = false;
     }
   }
 
@@ -46,10 +102,11 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
   void _inicializarWebView() {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      // User agent móvil: evita que Mercado Pago sirva el diseño de escritorio
+      // User-Agent de Chrome Android móvil (sin '; wv') para que Mercado Pago sí muestre
+      // "Ingresar con mi cuenta de Mercado Pago" dentro del WebView, sin fingir iOS.
       ..setUserAgent(
-        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 '
-        '(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 '
+        '(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
       )
       ..setNavigationDelegate(
         NavigationDelegate(
@@ -69,6 +126,37 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
               _evaluarUrl(request.url);
               return NavigationDecision.prevent;
             }
+
+            final uri = Uri.tryParse(request.url);
+            if (uri == null) {
+              return NavigationDecision.prevent;
+            }
+
+            // Mercado Pago intenta abrir deep links nativos (mercadopago://, meli://, intent://).
+            // El WebView de Android solo soporta http/https; si no se interceptan lanza
+            // net::ERR_UNKNOWN_URL_SCHEME. Extraemos la URL web embebida o el fallback HTTPS.
+            if (uri.scheme != 'http' && uri.scheme != 'https') {
+              String? fallbackHttps = uri.queryParameters['url'];
+              if (fallbackHttps == null && uri.scheme == 'intent') {
+                final match = RegExp(r'S\.browser_fallback_url=([^;]+)')
+                    .firstMatch(request.url);
+                if (match != null) {
+                  fallbackHttps = Uri.decodeComponent(match.group(1)!);
+                }
+              }
+
+              if (fallbackHttps != null && _ultimoFallbackUrl != fallbackHttps) {
+                final fallbackUri = Uri.tryParse(fallbackHttps);
+                if (fallbackUri != null &&
+                    fallbackUri.scheme == 'https' &&
+                    _esHostMercadoPago(fallbackUri)) {
+                  _ultimoFallbackUrl = fallbackHttps;
+                  Future.microtask(() => _controller?.loadRequest(fallbackUri));
+                }
+              }
+              return NavigationDecision.prevent;
+            }
+
             return NavigationDecision.navigate;
           },
         ),
@@ -83,8 +171,8 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
     'mercadolibre.com.mx',
   ];
 
-  bool _esHostMercadoPago(Uri uri) => _hostsMercadoPago
-      .any((h) => uri.host == h || uri.host.endsWith('.$h'));
+  bool _esHostMercadoPago(Uri uri) =>
+      _hostsMercadoPago.any((h) => uri.host == h || uri.host.endsWith('.$h'));
 
   /// Solo se considera "retorno" el esquema propio de la app, o una redirección
   /// fuera de Mercado Pago que traiga los parámetros de resultado.
@@ -100,8 +188,6 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
             q.containsKey('estado'));
   }
 
-  bool _navegado = false;
-
   void _evaluarUrl(String url) {
     if (_navegado || !_esUrlDeRetorno(url)) return;
     final uri = Uri.tryParse(url);
@@ -114,8 +200,6 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
     _irAResultado(estadoParam, paymentId: paymentId);
   }
 
-  /// El resultado real se confirma contra el backend (por payment_id devuelto por MP o por su webhook);
-  /// el parámetro de la URL es solo informativo.
   void _irAResultado(String estado, {String? paymentId}) {
     if (_navegado || !mounted) return;
     _navegado = true;
@@ -129,14 +213,16 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
     );
   }
 
-  /// Regresa dentro de Mercado Pago mientras haya historial; si no, el usuario sale del pago:
-  /// se confirma y se cancela la orden pendiente para liberar los boletos reservados.
   Future<void> _manejarRetroceso() async {
     if (!kIsWeb && _controller != null && await _controller!.canGoBack()) {
       await _controller!.goBack();
       return;
     }
     if (!mounted || _navegado) return;
+
+    // Antes de mostrar diálogo de cancelar, revisar por si el pago ya se acreditó externamente
+    await _verificarEstadoOrdenAlRegresar();
+    if (_navegado || !mounted) return;
 
     final salir = await showDialog<bool>(
       context: context,
@@ -158,9 +244,8 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
     );
     if (salir != true) return;
 
-    // Si la orden ya estaba pagada el backend responde error y se ignora.
     try {
-      await OrdenesRepository().cancelarOrden(widget.ordenId);
+      await _ordenesRepo.cancelarOrden(widget.ordenId);
     } catch (_) {}
 
     if (mounted) Navigator.of(context).pop();
@@ -197,18 +282,11 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
           IconButton(
             tooltip: 'Abrir en navegador externo',
             icon: const Icon(Icons.open_in_browser_rounded, size: 20),
-            onPressed: () async {
-              final uri = Uri.parse(widget.checkoutUrl);
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            },
+            onPressed: _abrirEnNavegadorExterno,
           ),
           const SizedBox(width: 8),
         ],
       ),
-      // En pantallas anchas (escritorio/tablet) se limita el ancho a tamaño de teléfono
-      // para que Mercado Pago sirva su diseño móvil; en teléfonos ocupa todo el ancho.
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

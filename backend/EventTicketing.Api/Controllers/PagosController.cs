@@ -231,6 +231,100 @@ public class PagosController : ControllerBase
         return Ok();
     }
 
+    /// <summary>
+    /// Página puente de retorno de Mercado Pago (BackUrls HTTPS).
+    /// Confirma el pago contra Mercado Pago si vienen payment_id + external_reference,
+    /// y redirige automáticamente al deep link miapp://pago-resultado de la app móvil.
+    /// </summary>
+    [HttpGet("/pago-resultado")]
+    [HttpGet("resultado")]
+    [AllowAnonymous]
+    public async Task<IActionResult> RetornoPasarela(
+        [FromQuery(Name = "status")] string? status,
+        [FromQuery(Name = "collection_status")] string? collectionStatus,
+        [FromQuery(Name = "estado")] string? estado,
+        [FromQuery(Name = "payment_id")] string? paymentId,
+        [FromQuery(Name = "collection_id")] string? collectionId,
+        [FromQuery(Name = "external_reference")] string? externalReference)
+    {
+        var idPago = !string.IsNullOrWhiteSpace(paymentId) ? paymentId : collectionId;
+        var estadoFinal = status ?? collectionStatus ?? estado ?? "pending";
+
+        if (!string.IsNullOrWhiteSpace(idPago) && Guid.TryParse(externalReference, out var ordenId))
+        {
+            try
+            {
+                var orden = await _db.Ordenes.AsNoTracking().FirstOrDefaultAsync(o => o.Id == ordenId);
+                if (orden is not null && orden.Estado == EstadoOrden.Pendiente)
+                {
+                    var resultado = await _procesadorPago.ConsultarPagoAsync(idPago);
+                    if (resultado.OrdenId == ordenId.ToString())
+                    {
+                        await _confirmarPago.EjecutarAsync(resultado);
+                        if (!string.IsNullOrWhiteSpace(resultado.Estado))
+                        {
+                            estadoFinal = resultado.Estado;
+                        }
+                    }
+                }
+                else if (orden?.Estado == EstadoOrden.Pagada)
+                {
+                    estadoFinal = "approved";
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudo pre-confirmar el pago {PaymentId} en /pago-resultado", idPago);
+            }
+        }
+
+        var qs = Request.QueryString.HasValue ? Request.QueryString.Value : $"?status={Uri.EscapeDataString(estadoFinal)}";
+        var deepLink = $"miapp://pago-resultado{qs}";
+        var esAprobado = string.Equals(estadoFinal, "approved", StringComparison.OrdinalIgnoreCase);
+
+        var titulo = esAprobado ? "¡Pago completado con éxito!" : "Procesando resultado del pago";
+        var mensaje = esAprobado
+            ? "Tus boletos ya están listos. Te estamos regresando automáticamente a la aplicación Venú."
+            : "Regresa a la aplicación Venú para consultar el estado actualizado de tu orden.";
+        var badgeBg = esAprobado ? "rgba(16,185,129,0.15)" : "rgba(250,70,22,0.15)";
+        var badgeColor = esAprobado ? "#10B981" : "#FA4616";
+        var badgeText = esAprobado ? "PAGO APROBADO" : "VENÚ PAGOS";
+
+        var html = $@"<!doctype html>
+<html lang='es'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Venú — Estado del pago</title>
+  <style>
+    body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0D1117; color: #F0F6FC; padding: 20px; box-sizing: border-box; }}
+    .card {{ background: #161B22; border: 1px solid #30363D; border-radius: 20px; padding: 28px 24px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.4); }}
+    .badge {{ display: inline-block; background: {badgeBg}; color: {badgeColor}; border-radius: 999px; padding: 5px 12px; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; margin-bottom: 14px; }}
+    h1 {{ font-size: 21px; margin: 0 0 10px; line-height: 1.3; }}
+    p {{ font-size: 14px; color: #8B949E; line-height: 1.55; margin: 0 0 24px; }}
+    .btn {{ display: block; background: #FA4616; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 18px; border-radius: 12px; }}
+  </style>
+  <script>
+    window.onload = function() {{
+      setTimeout(function() {{
+        window.location.replace({JsonSerializer.Serialize(deepLink)});
+      }}, 250);
+    }};
+  </script>
+</head>
+<body>
+  <div class='card'>
+    <span class='badge'>{badgeText}</span>
+    <h1>{titulo}</h1>
+    <p>{mensaje}</p>
+    <a class='btn' href='{System.Net.WebUtility.HtmlEncode(deepLink)}'>Regresar a la app Venú</a>
+  </div>
+</body>
+</html>";
+
+        return Content(html, "text/html; charset=utf-8");
+    }
+
     // ───────── Checkout SIMULADO (solo si Pagos:Simulado=true) ─────────
 
     private bool SimulacionActiva => _config.GetValue<bool>("Pagos:Simulado");
