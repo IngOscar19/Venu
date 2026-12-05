@@ -305,7 +305,7 @@ class _EventosCatalogoScreenState extends State<EventosCatalogoScreen> {
                             children: [
                               const Icon(Icons.person_outline_rounded, size: 18, color: BroncosColors.textSecondary),
                               const SizedBox(width: 10),
-                              Text('Mi perfil y seguridad', style: GoogleFonts.plusJakartaSans(fontSize: 13.5)),
+                              Text('Mi perfil', style: GoogleFonts.plusJakartaSans(fontSize: 13.5)),
                             ],
                           ),
                         ),
@@ -752,8 +752,10 @@ class _EventosCatalogoScreenState extends State<EventosCatalogoScreen> {
                       child: Text(
                         minPrice,
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
+                          letterSpacing: 0,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                           color: Colors.white,
                         ),
                       ),
@@ -976,8 +978,10 @@ class _EventosCatalogoScreenState extends State<EventosCatalogoScreen> {
                           child: Text(
                             'Desde $minPrice',
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w700,
+                              letterSpacing: 0,
+                              fontFeatures: const [FontFeature.tabularFigures()],
                               color: BroncosColors.sunsetOrange,
                             ),
                           ),

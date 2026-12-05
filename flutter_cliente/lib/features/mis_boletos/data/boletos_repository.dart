@@ -87,4 +87,43 @@ class BoletosRepository {
       }
     }
   }
+
+  /// Solicita el reembolso de un boleto para un evento cancelado o reprogramado
+  Future<String> solicitarReembolso(String ticketId, {String? reason}) async {
+    try {
+      final response = await _apiClient.dio.post(
+        ApiEndpoints.solicitarReembolso(ticketId),
+        data: {'reason': reason},
+      );
+      final data = response.data;
+      if (data is Map && data['message'] != null) {
+        return data['message'].toString();
+      }
+      return 'Solicitud de reembolso enviada con éxito.';
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response?.data['message'] ?? e.response?.data['mensaje'])?.toString()
+          : null;
+      throw Exception(msg ?? 'No se pudo solicitar el reembolso.');
+    }
+  }
+
+  /// Confirma que el usuario desea mantener su boleto para la nueva fecha reprogramada
+  Future<String> mantenerBoleto(String ticketId) async {
+    try {
+      final response = await _apiClient.dio.post(
+        ApiEndpoints.mantenerBoleto(ticketId),
+      );
+      final data = response.data;
+      if (data is Map && data['message'] != null) {
+        return data['message'].toString();
+      }
+      return 'Tu boleto se mantiene válido para la nueva fecha.';
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response?.data['message'] ?? e.response?.data['mensaje'])?.toString()
+          : null;
+      throw Exception(msg ?? 'No se pudo confirmar tu boleto.');
+    }
+  }
 }

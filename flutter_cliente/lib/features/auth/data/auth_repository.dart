@@ -1,7 +1,5 @@
-import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_endpoints.dart';
 
@@ -132,16 +130,36 @@ class AuthRepository {
     }
   }
 
-  // ── Verificación por Correo Electrónico (Magic Link) ──
+  // ── Verificación por Correo Electrónico (Código de 6 dígitos - 3 min) ──
 
   Future<Map<String, dynamic>> sendEmailVerification() async {
     try {
       final response = await _apiClient.dio.post(
         ApiEndpoints.emailSendVerification,
       );
-      return response.data as Map<String, dynamic>;
+      final data = response.data as Map<String, dynamic>;
+      if (data['emailVerified'] == true && _sessionUserData != null) {
+        _sessionUserData!['emailVerified'] = true;
+      }
+      return data;
     } on DioException catch (e) {
-      throw Exception(_parseDioError(e, 'Error al enviar el correo de verificación.'));
+      throw Exception(_parseDioError(e, 'Error al enviar el código de verificación.'));
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyEmailCode(String code) async {
+    try {
+      final response = await _apiClient.dio.post(
+        ApiEndpoints.emailVerifyCode,
+        data: {'code': code},
+      );
+      final data = response.data as Map<String, dynamic>;
+      if (_sessionUserData != null) {
+        _sessionUserData!['emailVerified'] = true;
+      }
+      return data;
+    } on DioException catch (e) {
+      throw Exception(_parseDioError(e, 'Error al verificar el código.'));
     }
   }
 

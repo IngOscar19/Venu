@@ -1,6 +1,16 @@
+import 'package:intl/intl.dart';
+
 class Formatters {
+  static final NumberFormat _currencyFormatter = NumberFormat('#,##0.00', 'en_US');
+  static final NumberFormat _integerFormatter = NumberFormat('#,##0', 'en_US');
+
   static String formatCurrency(double amount) {
-    return '\$${amount.toStringAsFixed(2)}';
+    final safe = amount.isFinite ? amount : 0.0;
+    return '\$${_currencyFormatter.format(safe)}';
+  }
+
+  static String formatNumber(int value) {
+    return _integerFormatter.format(value);
   }
 
   static String formatDate(DateTime? date) {

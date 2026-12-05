@@ -9,13 +9,18 @@ class Boleto {
   final String? tipoBoletoNombre;
   final String codigoQr;
   final String? qrImageUrl;
-  final String estado; // Valido, Usado, Cancelado
+  final String estado; // VALID, USED, CANCELLED
+  final DateTime? usedAt;
   final DateTime fechaEmision;
   final String? asistenteNombre;
   final double precio;
   final String? venueName;
   final DateTime? eventStartDate;
   final String? qrSeed;
+  final String eventStatus; // PUBLISHED, RESCHEDULED, CANCELLED, FINISHED
+  final String? refundStatus; // PENDING, REFUNDED, REJECTED, KEPT
+  final DateTime? refundRequestedAt;
+  final DateTime? refundResolvedAt;
 
   Boleto({
     required this.id,
@@ -27,15 +32,59 @@ class Boleto {
     required this.codigoQr,
     this.qrImageUrl,
     required this.estado,
+    this.usedAt,
     required this.fechaEmision,
     this.asistenteNombre,
     this.precio = 0.0,
     this.venueName,
     this.eventStartDate,
     this.qrSeed,
+    this.eventStatus = 'PUBLISHED',
+    this.refundStatus,
+    this.refundRequestedAt,
+    this.refundResolvedAt,
   });
 
-  bool get esValido => estado.toLowerCase() == 'valido' || estado.toLowerCase() == 'valid';
+  bool get esUsado =>
+      estado.toUpperCase() == 'USED' || estado.toLowerCase() == 'usado';
+
+  bool get esCancelado =>
+      estado.toUpperCase() == 'CANCELLED' || estado.toLowerCase() == 'cancelado';
+
+  bool get esEventoCancelado {
+    final s = eventStatus.toUpperCase();
+    return s == 'CANCELLED' || s == '2';
+  }
+
+  bool get esEventoReprogramado {
+    final s = eventStatus.toUpperCase();
+    return s == 'RESCHEDULED' || s == '4';
+  }
+
+  bool get tieneReembolsoPendiente =>
+      refundStatus?.toUpperCase() == 'PENDING';
+
+  bool get fueReembolsado =>
+      refundStatus?.toUpperCase() == 'REFUNDED';
+
+  bool get conservoBoleto =>
+      refundStatus?.toUpperCase() == 'KEPT';
+
+  bool get esValido =>
+      (estado.toLowerCase() == 'valido' || estado.toLowerCase() == 'valid') &&
+      !esEventoCancelado &&
+      !tieneReembolsoPendiente &&
+      !fueReembolsado;
+
+  String get etiquetaEstado {
+    if (fueReembolsado) return 'REEMBOLSADO';
+    if (tieneReembolsoPendiente) return 'REEMBOLSO EN PROCESO';
+    if (esUsado) return 'USADO';
+    if (esEventoCancelado) return 'EVENTO CANCELADO';
+    if (esCancelado) return 'CANCELADO';
+    if (esEventoReprogramado) return 'REPROGRAMADO • VÁLIDO';
+    return 'VÁLIDO';
+  }
 
   factory Boleto.fromJson(Map<String, dynamic> json) {
     String? parsedQrImage = json['qrImageUrl'] ?? json['qrImage'];
@@ -53,6 +102,7 @@ class Boleto {
       codigoQr: (json['codigoQr'] ?? json['ticketCode'] ?? json['id'] ?? '').toString(),
       qrImageUrl: parsedQrImage,
       estado: (json['estado'] ?? json['status'] ?? 'Valido').toString(),
+      usedAt: json['usedAt'] != null ? DateTime.tryParse(json['usedAt'].toString()) : null,
       fechaEmision: json['fechaEmision'] != null
           ? DateTime.tryParse(json['fechaEmision'].toString()) ?? DateTime.now()
           : (json['createdAt'] != null
@@ -65,6 +115,14 @@ class Boleto {
           ? DateTime.tryParse(json['eventStartDate'].toString())
           : null,
       qrSeed: json['qrSeed']?.toString(),
+      eventStatus: (json['eventStatus'] ?? 'PUBLISHED').toString(),
+      refundStatus: json['refundStatus']?.toString(),
+      refundRequestedAt: json['refundRequestedAt'] != null
+          ? DateTime.tryParse(json['refundRequestedAt'].toString())
+          : null,
+      refundResolvedAt: json['refundResolvedAt'] != null
+          ? DateTime.tryParse(json['refundResolvedAt'].toString())
+          : null,
     );
   }
 
@@ -79,12 +137,17 @@ class Boleto {
       'codigoQr': codigoQr,
       'qrImageUrl': qrImageUrl,
       'estado': estado,
+      'usedAt': usedAt?.toIso8601String(),
       'fechaEmision': fechaEmision.toIso8601String(),
       'asistenteNombre': asistenteNombre,
       'precio': precio,
       'venueName': venueName,
       'eventStartDate': eventStartDate?.toIso8601String(),
       'qrSeed': qrSeed,
+      'eventStatus': eventStatus,
+      'refundStatus': refundStatus,
+      'refundRequestedAt': refundRequestedAt?.toIso8601String(),
+      'refundResolvedAt': refundResolvedAt?.toIso8601String(),
     };
   }
 }

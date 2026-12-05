@@ -25,6 +25,14 @@ build/
 **/android/.gradle/
 **/ios/Pods/
 
+# Android release signing credentials (NEVER commit!)
+*.jks
+*.keystore
+*.apk
+*.aab
+key.properties
+**/key.properties
+
 # IDEs
 .idea/
 .vscode/

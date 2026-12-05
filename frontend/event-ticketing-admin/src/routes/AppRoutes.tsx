@@ -15,6 +15,7 @@ const VerificationRequestPage = lazy(() => import('@/features/organizer/pages/Ve
 const AdminVerificationsPage = lazy(() => import('@/features/admin/pages/AdminVerificationsPage'))
 const RefundsPage = lazy(() => import('@/features/refunds/pages/RefundsPage'))
 const AccountPage = lazy(() => import('@/pages/AccountPage'))
+const LegalPage = lazy(() => import('@/pages/LegalPage'))
 
 function PageLoader() {
   return (
@@ -33,6 +34,10 @@ export function AppRoutes() {
       <Routes>
         {/* Public Routes */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/terminos" element={<LegalPage type="terms-client" />} />
+        <Route path="/terminos-organizadores" element={<LegalPage type="terms-admin" />} />
+        <Route path="/privacidad" element={<LegalPage type="privacy" />} />
+        <Route path="/eliminar-cuenta" element={<LegalPage type="delete-account" />} />
 
         {/* Protected Routes */}
         <Route element={<ProtectedRoute />}>

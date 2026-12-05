@@ -412,33 +412,58 @@ class _EventoDetalleScreenState extends State<EventoDetalleScreen> {
                               child: SafeArea(
                                 child: Row(
                                   children: [
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          _totalBoletosSeleccionados == 1
-                                              ? '1 boleto seleccionado'
-                                              : '$_totalBoletosSeleccionados boletos seleccionados',
-                                          style: GoogleFonts.plusJakartaSans(
-                                            color: BroncosColors.textSecondary,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w500,
+                                    Flexible(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            _totalBoletosSeleccionados == 1
+                                                ? '1 boleto seleccionado'
+                                                : '${Formatters.formatNumber(_totalBoletosSeleccionados)} boletos seleccionados',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.plusJakartaSans(
+                                              color: BroncosColors.textSecondary,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              fontFeatures: const [FontFeature.tabularFigures()],
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          Formatters.formatCurrency(_totalMonto),
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 20,
-                                            fontWeight: FontWeight.w800,
-                                            color: BroncosColors.textPrimary,
-                                            letterSpacing: -0.4,
+                                          const SizedBox(height: 2),
+                                          FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: Alignment.centerLeft,
+                                            child: Row(
+                                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                                              textBaseline: TextBaseline.alphabetic,
+                                              children: [
+                                                Text(
+                                                  Formatters.formatCurrency(_totalMonto),
+                                                  style: GoogleFonts.plusJakartaSans(
+                                                    fontSize: 21,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: BroncosColors.textPrimary,
+                                                    letterSpacing: 0,
+                                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  'MXN',
+                                                  style: GoogleFonts.plusJakartaSans(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: BroncosColors.textSecondary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                    const SizedBox(width: 20),
+                                    const SizedBox(width: 16),
                                     Expanded(
                                       child: CustomButton(
                                         text: 'Continuar compra',

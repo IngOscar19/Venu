@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -20,6 +21,9 @@ const registerSchema = z
       .string()
       .min(6, 'La contraseña debe tener al menos 6 caracteres'),
     confirmPassword: z.string().min(1, 'Confirma tu contraseña'),
+    acceptTerms: z.boolean().refine((val) => val === true, {
+      message: 'Debes aceptar los Términos y Condiciones y el Aviso de Privacidad',
+    }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Las contraseñas no coinciden',
@@ -51,6 +55,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
       email: '',
       password: '',
       confirmPassword: '',
+      acceptTerms: false,
     },
   })
 
@@ -152,6 +157,40 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
             />
             <Lock className="absolute right-3.5 top-9 h-4 w-4 text-[#6E7681] pointer-events-none" />
           </div>
+        </div>
+
+        <div className="space-y-1 pt-1">
+          <label className="flex items-start gap-2.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              {...register('acceptTerms')}
+              className="mt-0.5 h-4 w-4 rounded border-[#30363D] bg-[#0D1117] accent-[#FA4616] cursor-pointer"
+            />
+            <span className="text-xs text-[#8B949E] leading-relaxed">
+              Acepto los{' '}
+              <Link
+                to="/terminos-organizadores"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#FA4616] hover:underline font-medium"
+              >
+                Términos y Condiciones para Organizadores
+              </Link>{' '}
+              y el{' '}
+              <Link
+                to="/privacidad"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#FA4616] hover:underline font-medium"
+              >
+                Aviso de Privacidad
+              </Link>
+              .
+            </span>
+          </label>
+          {errors.acceptTerms?.message && (
+            <p className="text-xs text-rose-400">{errors.acceptTerms.message}</p>
+          )}
         </div>
 
         <Button

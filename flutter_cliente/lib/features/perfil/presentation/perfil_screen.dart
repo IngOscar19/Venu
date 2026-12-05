@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/broncos_theme.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../auth/presentation/email_verification_modal.dart';
 
 class PerfilScreen extends StatefulWidget {
   const PerfilScreen({super.key});
@@ -169,7 +170,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Mi Perfil y Seguridad',
+          'Mi Perfil',
           style: GoogleFonts.plusJakartaSans(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -198,6 +199,10 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
                       // Formulario de cambio de contraseña seguro
                       _buildPasswordCard(),
+                      const SizedBox(height: 20),
+
+                      // Documentación legal y privacidad
+                      _buildLegalCard(),
                       const SizedBox(height: 28),
 
                       // Botón para cerrar sesión
@@ -314,8 +319,6 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
   Widget _buildInfoCard() {
     final emailVerified = _user?['emailVerified'] == true;
-    final phoneVerified = _user?['phoneVerified'] == true;
-    final phoneNumber = _user?['phoneNumber']?.toString();
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -354,13 +357,17 @@ class _PerfilScreenState extends State<PerfilScreen> {
             subtitle: _user?['email']?.toString() ?? 'Correo no disponible',
             isVerified: emailVerified,
             icon: Icons.alternate_email_rounded,
-          ),
-          const Divider(height: 24, color: Color(0xFFF1F5F9)),
-          _buildVerificationRow(
-            title: 'Verificación de Teléfono',
-            subtitle: phoneNumber != null && phoneNumber.isNotEmpty ? phoneNumber : 'Sin teléfono registrado',
-            isVerified: phoneVerified,
-            icon: Icons.phone_android_rounded,
+            onVerifyTap: emailVerified
+                ? null
+                : () async {
+                    final verified = await EmailVerificationModal.show(
+                      context,
+                      authRepository: _authRepo,
+                    );
+                    if (verified && mounted) {
+                      await _cargarPerfil();
+                    }
+                  },
           ),
         ],
       ),
@@ -372,6 +379,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
     required String subtitle,
     required bool isVerified,
     required IconData icon,
+    VoidCallback? onVerifyTap,
   }) {
     return Row(
       children: [
@@ -407,33 +415,37 @@ class _PerfilScreenState extends State<PerfilScreen> {
             ],
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: isVerified ? const Color(0xFFECFDF5) : const Color(0xFFFEF3C7),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isVerified ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                isVerified ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                size: 14,
-                color: isVerified ? const Color(0xFF059669) : const Color(0xFFD97706),
+        InkWell(
+          onTap: onVerifyTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: isVerified ? const Color(0xFFECFDF5) : const Color(0xFFFEF3C7),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isVerified ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A),
               ),
-              const SizedBox(width: 4),
-              Text(
-                isVerified ? 'Verificado' : 'Pendiente',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  isVerified ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+                  size: 14,
                   color: isVerified ? const Color(0xFF059669) : const Color(0xFFD97706),
                 ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Text(
+                  isVerified ? 'Verificado' : 'Verificar',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: isVerified ? const Color(0xFF059669) : const Color(0xFFD97706),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -617,6 +629,86 @@ class _PerfilScreenState extends State<PerfilScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildLegalCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.gavel_rounded, size: 20, color: BroncosColors.legacyBlue),
+              const SizedBox(width: 8),
+              Text(
+                'Legal y Privacidad',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: BroncosColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _buildLegalTile(
+            icon: Icons.description_outlined,
+            title: 'Términos y Condiciones',
+            onTap: () => Navigator.of(context).pushNamed('/terminos'),
+          ),
+          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          _buildLegalTile(
+            icon: Icons.privacy_tip_outlined,
+            title: 'Aviso de Privacidad',
+            onTap: () => Navigator.of(context).pushNamed('/privacidad'),
+          ),
+          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          _buildLegalTile(
+            icon: Icons.person_remove_outlined,
+            title: 'Solicitar eliminación de cuenta',
+            isDestructive: true,
+            onTap: () => Navigator.of(context).pushNamed('/eliminar-cuenta'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegalTile({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+    bool isDestructive = false,
+  }) {
+    final color = isDestructive ? BroncosColors.error : BroncosColors.textPrimary;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      leading: Icon(icon, size: 19, color: isDestructive ? BroncosColors.error : BroncosColors.textSecondary),
+      title: Text(
+        title,
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: BroncosColors.textMuted),
+      onTap: onTap,
     );
   }
 }

@@ -1,0 +1,5 @@
+# Copia este archivo a key.properties y coloca tus credenciales reales (NO subir a Git)
+storePassword=CAMBIA_ESTA_CONTRASENA
+keyPassword=CAMBIA_ESTA_CONTRASENA
+keyAlias=upload
+storeFile=upload-keystore.jks

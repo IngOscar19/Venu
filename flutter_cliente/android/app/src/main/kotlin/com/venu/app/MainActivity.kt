@@ -1,4 +1,4 @@
-package com.eventticketing.flutter_cliente
+package com.venu.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -25,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _acceptedTerms = false;
   String? _errorMessage;
 
   @override
@@ -44,6 +45,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) return;
+
+    if (_isRegisterMode && !_acceptedTerms) {
+      setState(() {
+        _errorMessage =
+            'Debes aceptar los Términos y Condiciones y el Aviso de Privacidad para crear tu cuenta.';
+      });
+      return;
+    }
 
     setState(() {
       _isLoading = true;
@@ -446,6 +455,83 @@ class _LoginScreenState extends State<LoginScreen> {
                               return null;
                             },
                           ),
+
+                          if (_isRegisterMode) ...[
+                            const SizedBox(height: 16),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: Checkbox(
+                                    value: _acceptedTerms,
+                                    activeColor: BroncosColors.sunsetOrange,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _acceptedTerms = value ?? false;
+                                        if (_acceptedTerms) {
+                                          _errorMessage = null;
+                                        }
+                                      });
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Wrap(
+                                    children: [
+                                      Text(
+                                        'Acepto los ',
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 12,
+                                          color: BroncosColors.textSecondary,
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () => Navigator.of(context).pushNamed('/terminos'),
+                                        child: Text(
+                                          'Términos y Condiciones',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: BroncosColors.sunsetOrange,
+                                            decoration: TextDecoration.underline,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        ' y el ',
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 12,
+                                          color: BroncosColors.textSecondary,
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () => Navigator.of(context).pushNamed('/privacidad'),
+                                        child: Text(
+                                          'Aviso de Privacidad',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: BroncosColors.sunsetOrange,
+                                            decoration: TextDecoration.underline,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '.',
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 12,
+                                          color: BroncosColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
 
                           const SizedBox(height: 22),
                           CustomButton(

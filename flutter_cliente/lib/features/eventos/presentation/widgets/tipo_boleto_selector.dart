@@ -88,18 +88,19 @@ class TipoBoletoSelector extends StatelessWidget {
                     Text(
                       Formatters.formatCurrency(tipoBoleto.precio),
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 18,
+                        fontSize: 19,
                         fontWeight: FontWeight.w800,
                         color: BroncosColors.sunsetOrange,
-                        letterSpacing: -0.4,
+                        letterSpacing: 0,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     Text(
-                      'c/u',
+                      'MXN c/u',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 11,
-                        color: BroncosColors.textMuted,
-                        fontWeight: FontWeight.w500,
+                        color: BroncosColors.textSecondary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -145,13 +146,14 @@ class TipoBoletoSelector extends StatelessWidget {
                             agotado
                                 ? 'Agotado'
                                 : (restante <= 10
-                                    ? 'Últimos $restante disponibles'
-                                    : '$restante disponibles'),
+                                    ? 'Últimos ${Formatters.formatNumber(restante)} disponibles'
+                                    : '${Formatters.formatNumber(restante)} disponibles'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
+                              fontFeatures: const [FontFeature.tabularFigures()],
                               color: agotado
                                   ? BroncosColors.errorText
                                   : (restante <= 10
@@ -194,13 +196,14 @@ class TipoBoletoSelector extends StatelessWidget {
                               : null,
                         ),
                         Container(
-                          constraints: const BoxConstraints(minWidth: 36),
+                          constraints: const BoxConstraints(minWidth: 38),
                           alignment: Alignment.center,
                           child: Text(
                             '$cantidad',
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const [FontFeature.tabularFigures()],
                               color: isSelected
                                   ? BroncosColors.sunsetOrange
                                   : BroncosColors.textPrimary,

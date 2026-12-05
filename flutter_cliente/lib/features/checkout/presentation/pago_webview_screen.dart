@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -21,13 +22,25 @@ class PagoWebviewScreen extends StatefulWidget {
 }
 
 class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
-  late final WebViewController _controller;
+  WebViewController? _controller;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _inicializarWebView();
+    if (kIsWeb) {
+      _isLoading = false;
+      _abrirEnNavegadorExterno();
+    } else {
+      _inicializarWebView();
+    }
+  }
+
+  Future<void> _abrirEnNavegadorExterno() async {
+    final uri = Uri.parse(widget.checkoutUrl);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   void _inicializarWebView() {
@@ -119,8 +132,8 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
   /// Regresa dentro de Mercado Pago mientras haya historial; si no, el usuario sale del pago:
   /// se confirma y se cancela la orden pendiente para liberar los boletos reservados.
   Future<void> _manejarRetroceso() async {
-    if (await _controller.canGoBack()) {
-      await _controller.goBack();
+    if (!kIsWeb && _controller != null && await _controller!.canGoBack()) {
+      await _controller!.goBack();
       return;
     }
     if (!mounted || _navegado) return;
@@ -191,30 +204,6 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
               }
             },
           ),
-          TextButton.icon(
-            icon: const Icon(Icons.sync_rounded,
-                size: 18, color: BroncosColors.success),
-            label: Text(
-              'Ya pagué',
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w700,
-                color: BroncosColors.success,
-              ),
-            ),
-            // Verifica el pago contra el servidor; no marca nada como aprobado por sí solo
-            onPressed: () async {
-              String? paymentId;
-              try {
-                final currentUrl = await _controller.currentUrl();
-                if (currentUrl != null) {
-                  final uri = Uri.tryParse(currentUrl);
-                  paymentId = uri?.queryParameters['payment_id'] ??
-                      uri?.queryParameters['collection_id'];
-                }
-              } catch (_) {}
-              _irAResultado('pending', paymentId: paymentId);
-            },
-          ),
           const SizedBox(width: 8),
         ],
       ),
@@ -224,15 +213,77 @@ class _PagoWebviewScreenState extends State<PagoWebviewScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
-            child: Stack(
-              children: [
-                WebViewWidget(controller: _controller),
-                if (_isLoading)
-                  const Center(
-                    child: LoadingIndicator(message: 'Cargando Mercado Pago...'),
+            child: kIsWeb
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Icon(
+                          Icons.open_in_new_rounded,
+                          size: 56,
+                          color: BroncosColors.sunsetOrange,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Completa tu pago en Mercado Pago',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: BroncosColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Se abrió Mercado Pago en una pestaña nueva. Cuando termines el pago, regresa aquí y presiona "Verificar estado del pago".',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            height: 1.5,
+                            color: BroncosColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        ElevatedButton.icon(
+                          onPressed: _abrirEnNavegadorExterno,
+                          icon: const Icon(Icons.payment_rounded, size: 18),
+                          label: const Text('Abrir Mercado Pago'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: BroncosColors.sunsetOrange,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () => _irAResultado('pending'),
+                          icon: const Icon(Icons.verified_rounded, size: 18),
+                          label: const Text('Ya completé mi pago — Verificar estado'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: BroncosColors.textPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : Stack(
+                    children: [
+                      if (_controller != null) WebViewWidget(controller: _controller!),
+                      if (_isLoading)
+                        const Center(
+                          child: LoadingIndicator(message: 'Cargando Mercado Pago...'),
+                        ),
+                    ],
                   ),
-              ],
-            ),
           ),
         ),
       ),

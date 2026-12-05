@@ -53,6 +53,15 @@ class _MisBoletosScreenState extends State<MisBoletosScreen> {
     }
   }
 
+  void _volver() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      navigator.pushNamedAndRemoveUntil('/eventos', (route) => false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -68,7 +77,7 @@ class _MisBoletosScreenState extends State<MisBoletosScreen> {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _volver,
         ),
       ),
       body: Center(
@@ -210,11 +219,14 @@ class _MisBoletosScreenState extends State<MisBoletosScreen> {
                                 child: Material(
                                   color: Colors.transparent,
                                   child: InkWell(
-                                    onTap: () {
-                                      Navigator.of(context).pushNamed(
+                                    onTap: () async {
+                                      await Navigator.of(context).pushNamed(
                                         '/boleto-detalle',
                                         arguments: boleto,
                                       );
+                                      if (mounted) {
+                                        _cargarBoletos();
+                                      }
                                     },
                                     child: Padding(
                                       padding: const EdgeInsets.all(16.0),
@@ -229,30 +241,48 @@ class _MisBoletosScreenState extends State<MisBoletosScreen> {
                                             child: Column(
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
-                                                Row(
+                                                Wrap(
+                                                  spacing: 8,
+                                                  runSpacing: 4,
+                                                  crossAxisAlignment: WrapCrossAlignment.center,
                                                   children: [
                                                     Container(
                                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                                       decoration: BoxDecoration(
                                                         color: valido
-                                                            ? BroncosColors.successContainer
-                                                            : BroncosColors.errorContainer,
+                                                            ? (boleto.esEventoReprogramado
+                                                                ? const Color(0xFFF3E8FF)
+                                                                : BroncosColors.successContainer)
+                                                            : (boleto.tieneReembolsoPendiente
+                                                                ? const Color(0xFFFEF3C7)
+                                                                : (boleto.fueReembolsado
+                                                                    ? const Color(0xFFEFF6FF)
+                                                                    : (boleto.esUsado
+                                                                        ? const Color(0xFFF1F5F9)
+                                                                        : BroncosColors.errorContainer))),
                                                         borderRadius: BorderRadius.circular(6),
                                                       ),
                                                       child: Text(
-                                                        valido ? 'VÁLIDO' : boleto.estado.toUpperCase(),
+                                                        boleto.etiquetaEstado,
                                                         style: GoogleFonts.plusJakartaSans(
                                                           fontSize: 10.5,
                                                           fontWeight: FontWeight.w800,
                                                           color: valido
-                                                              ? BroncosColors.successText
-                                                              : BroncosColors.errorText,
+                                                              ? (boleto.esEventoReprogramado
+                                                                  ? const Color(0xFF6D28D9)
+                                                                  : BroncosColors.successText)
+                                                              : (boleto.tieneReembolsoPendiente
+                                                                  ? const Color(0xFFB45309)
+                                                                  : (boleto.fueReembolsado
+                                                                      ? const Color(0xFF1D4ED8)
+                                                                      : (boleto.esUsado
+                                                                          ? const Color(0xFF334155)
+                                                                          : BroncosColors.errorText))),
                                                           letterSpacing: 0.4,
                                                         ),
                                                       ),
                                                     ),
-                                                    if (boleto.tipoBoletoNombre != null) ...[
-                                                      const SizedBox(width: 8),
+                                                    if (boleto.tipoBoletoNombre != null)
                                                       Text(
                                                         boleto.tipoBoletoNombre!,
                                                         style: GoogleFonts.plusJakartaSans(
@@ -261,7 +291,6 @@ class _MisBoletosScreenState extends State<MisBoletosScreen> {
                                                           color: BroncosColors.textSecondary,
                                                         ),
                                                       ),
-                                                    ],
                                                   ],
                                                 ),
                                                 const SizedBox(height: 6),

@@ -385,8 +385,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             child: Row(
                               children: [
                                 Container(
-                                  width: 28,
-                                  height: 28,
+                                  constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFF1F5F9),
@@ -395,8 +395,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   child: Text(
                                     '${cant}x',
                                     style: GoogleFonts.plusJakartaSans(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 12.5,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
                                       color: BroncosColors.textPrimary,
                                     ),
                                   ),
@@ -412,11 +413,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     ),
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 Text(
                                   Formatters.formatCurrency(subtotal),
                                   style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 14,
+                                    fontSize: 14.5,
                                     fontWeight: FontWeight.w700,
+                                    letterSpacing: 0,
+                                    fontFeatures: const [FontFeature.tabularFigures()],
                                     color: BroncosColors.textPrimary,
                                   ),
                                 ),
@@ -433,16 +437,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Boletos ($totalBoletos)',
+                              'Boletos (${Formatters.formatNumber(totalBoletos)})',
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
+                                fontSize: 13.5,
+                                fontFeatures: const [FontFeature.tabularFigures()],
                                 color: BroncosColors.textSecondary,
                               ),
                             ),
                             Text(
                               Formatters.formatCurrency(widget.total),
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0,
+                                fontFeatures: const [FontFeature.tabularFigures()],
                                 color: BroncosColors.textSecondary,
                               ),
                             ),
@@ -455,14 +463,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             Text(
                               'Cargos por servicio',
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 color: BroncosColors.textSecondary,
                               ),
                             ),
                             Text(
                               'Incluidos',
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
                                 color: BroncosColors.success,
                               ),
@@ -484,13 +492,36 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 color: BroncosColors.textPrimary,
                               ),
                             ),
-                            Text(
-                              Formatters.formatCurrency(widget.total),
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                color: BroncosColors.sunsetOrange,
-                                letterSpacing: -0.4,
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Text(
+                                      Formatters.formatCurrency(widget.total),
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                        color: BroncosColors.sunsetOrange,
+                                        letterSpacing: 0,
+                                        fontFeatures: const [FontFeature.tabularFigures()],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      'MXN',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: BroncosColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],

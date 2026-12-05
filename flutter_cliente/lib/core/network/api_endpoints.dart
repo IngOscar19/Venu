@@ -26,8 +26,14 @@ class ApiEndpoints {
   static const String misBoletos = '/api/usuarios/me/boletos';
   static String boletoDetalle(String id) => '/api/boletos/$id';
 
-  // Verificación por Correo Electrónico (Magic Link / Enlace directo)
+  // Reembolsos y Decisiones por Reprogramación / Cancelación
+  static String solicitarReembolso(String ticketId) => '/api/refunds/tickets/$ticketId/request';
+  static String mantenerBoleto(String ticketId) => '/api/refunds/tickets/$ticketId/keep';
+  static const String misReembolsos = '/api/refunds/mine';
+
+  // Verificación por Correo Electrónico (Código de 6 dígitos - 3 min)
   static const String emailSendVerification = '/api/email-verification/send';
+  static const String emailVerifyCode = '/api/email-verification/verify-code';
   static const String emailVerificationStatus = '/api/email-verification/status';
 
   // Verificación Telefónica SMS (Anti-reventa / Identidad)

@@ -43,7 +43,9 @@ class _PagoResultadoScreenState extends State<PagoResultadoScreen> {
   void _irAMisBoletos() {
     if (_isNavigating || !mounted) return;
     _isNavigating = true;
-    Navigator.of(context).pushNamedAndRemoveUntil('/mis-boletos', (route) => false);
+    final navigator = Navigator.of(context);
+    navigator.pushNamedAndRemoveUntil('/eventos', (route) => false);
+    navigator.pushNamed('/mis-boletos');
   }
 
   Timer? _pollTimer;
@@ -266,10 +268,12 @@ class _PagoResultadoScreenState extends State<PagoResultadoScreen> {
                                             ),
                                           ),
                                           Text(
-                                            Formatters.formatCurrency(_orden!.total),
+                                            '${Formatters.formatCurrency(_orden!.total)} MXN',
                                             style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 15,
+                                              fontSize: 16,
                                               fontWeight: FontWeight.w800,
+                                              letterSpacing: 0,
+                                              fontFeatures: const [FontFeature.tabularFigures()],
                                               color: BroncosColors.textPrimary,
                                             ),
                                           ),

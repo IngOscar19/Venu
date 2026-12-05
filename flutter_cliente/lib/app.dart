@@ -11,6 +11,7 @@ import 'features/checkout/presentation/pago_resultado_screen.dart';
 import 'features/mis_boletos/presentation/mis_boletos_screen.dart';
 import 'features/mis_boletos/presentation/boleto_detalle_screen.dart';
 import 'features/perfil/presentation/perfil_screen.dart';
+import 'features/legal/presentation/legal_document_screen.dart';
 import 'models/boleto.dart';
 import 'models/evento.dart';
 
@@ -36,11 +37,13 @@ class EventTicketingApp extends StatelessWidget {
 
           case '/login':
             return MaterialPageRoute(
+              settings: settings,
               builder: (_) => const LoginScreen(),
             );
 
           case '/register':
             return MaterialPageRoute(
+              settings: settings,
               builder: (_) => const RegisterScreen(),
             );
 
@@ -49,6 +52,7 @@ class EventTicketingApp extends StatelessWidget {
             final eventoId = args?['eventoId'] as String? ?? '';
             final evento = args?['evento'] as Evento?;
             return MaterialPageRoute(
+              settings: settings,
               builder: (_) => EventoDetalleScreen(
                 eventoId: eventoId,
                 eventoInicial: evento,
@@ -58,6 +62,7 @@ class EventTicketingApp extends StatelessWidget {
           case '/checkout':
             final args = settings.arguments as Map<String, dynamic>;
             return MaterialPageRoute(
+              settings: settings,
               builder: (_) => CheckoutScreen(
                 evento: args['evento'] as Evento,
                 items: args['items'] as List<Map<String, dynamic>>,
@@ -68,6 +73,7 @@ class EventTicketingApp extends StatelessWidget {
           case '/pago-webview':
             final args = settings.arguments as Map<String, dynamic>;
             return MaterialPageRoute(
+              settings: settings,
               builder: (_) => PagoWebviewScreen(
                 checkoutUrl: args['checkoutUrl'] as String,
                 ordenId: args['ordenId'] as String,
@@ -77,6 +83,7 @@ class EventTicketingApp extends StatelessWidget {
           case '/pago-resultado':
             final args = settings.arguments as Map<String, dynamic>?;
             return MaterialPageRoute(
+              settings: settings,
               builder: (_) => PagoResultadoScreen(
                 ordenId: args?['ordenId'] as String? ?? '',
                 estadoInicial: args?['estadoInicial'] as String?,
@@ -86,22 +93,50 @@ class EventTicketingApp extends StatelessWidget {
 
           case '/mis-boletos':
             return MaterialPageRoute(
+              settings: settings,
               builder: (_) => const MisBoletosScreen(),
             );
 
           case '/boleto-detalle':
             final boleto = settings.arguments as Boleto;
             return MaterialPageRoute(
+              settings: settings,
               builder: (_) => BoletoDetalleScreen(boleto: boleto),
             );
 
           case '/perfil':
             return MaterialPageRoute(
+              settings: settings,
               builder: (_) => const PerfilScreen(),
+            );
+
+          case '/terminos':
+            return MaterialPageRoute(
+              settings: settings,
+              builder: (_) => const LegalDocumentScreen(
+                type: LegalDocumentType.terms,
+              ),
+            );
+
+          case '/privacidad':
+            return MaterialPageRoute(
+              settings: settings,
+              builder: (_) => const LegalDocumentScreen(
+                type: LegalDocumentType.privacy,
+              ),
+            );
+
+          case '/eliminar-cuenta':
+            return MaterialPageRoute(
+              settings: settings,
+              builder: (_) => const LegalDocumentScreen(
+                type: LegalDocumentType.deleteAccount,
+              ),
             );
 
           default:
             return MaterialPageRoute(
+              settings: settings,
               builder: (_) => const EventosCatalogoScreen(),
             );
         }
