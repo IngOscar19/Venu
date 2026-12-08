@@ -19,10 +19,15 @@ public class AccessController : ControllerBase
     }
 
     [HttpPost("check-in")]
-    [Authorize(Roles = "ADMIN,ORGANIZER")]
+    [Authorize(Roles = "ADMIN,ORGANIZER,ACCESS_OPERATOR")]
     public async Task<ActionResult<TicketValidationResultDto>> CheckIn([FromBody] ValidateTicketDto dto)
     {
-        var result = await _accessService.ValidateAndCheckInAsync(dto, User.GetOrganizerId(), User.IsAdminUser());
+        var result = await _accessService.ValidateAndCheckInAsync(
+            dto,
+            User.GetOrganizerId(),
+            User.IsAdminUser(),
+            User.GetAssignedEventId(),
+            User.GetUserId());
         if (!result.Success)
         {
             return BadRequest(result);

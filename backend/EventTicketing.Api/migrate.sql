@@ -582,3 +582,270 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    ALTER TABLE users ADD "EmailVerified" boolean NOT NULL DEFAULT FALSE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    ALTER TABLE users ADD "EmailVerifiedAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    ALTER TABLE users ADD "PhoneNumber" character varying(30);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    ALTER TABLE users ADD "PhoneVerified" boolean NOT NULL DEFAULT FALSE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    ALTER TABLE users ADD "PhoneVerifiedAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE TABLE "EmailVerificationTokens" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "Email" character varying(256) NOT NULL,
+        "Token" character varying(128) NOT NULL,
+        "Attempts" integer NOT NULL DEFAULT 0,
+        "IsUsed" boolean NOT NULL DEFAULT FALSE,
+        "CreatedAt" timestamp with time zone NOT NULL DEFAULT (now()),
+        "ExpiresAt" timestamp with time zone NOT NULL,
+        CONSTRAINT "PK_EmailVerificationTokens" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_EmailVerificationTokens_users_UserId" FOREIGN KEY ("UserId") REFERENCES users ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE TABLE "PhoneVerificationCodes" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "PhoneNumber" character varying(30) NOT NULL,
+        "Code" character varying(10) NOT NULL,
+        "Attempts" integer NOT NULL DEFAULT 0,
+        "IsUsed" boolean NOT NULL DEFAULT FALSE,
+        "CreatedAt" timestamp with time zone NOT NULL DEFAULT (now()),
+        "ExpiresAt" timestamp with time zone NOT NULL,
+        CONSTRAINT "PK_PhoneVerificationCodes" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_PhoneVerificationCodes_users_UserId" FOREIGN KEY ("UserId") REFERENCES users ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE TABLE "RefundRequests" (
+        "Id" uuid NOT NULL,
+        "TicketId" uuid NOT NULL,
+        "OrderId" uuid NOT NULL,
+        "EventId" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "Amount" numeric(10,2) NOT NULL,
+        "EventTriggerStatus" character varying(30) NOT NULL,
+        "Status" character varying(30) NOT NULL DEFAULT 'PENDING',
+        "Reason" character varying(500),
+        "ResolutionNotes" character varying(500),
+        "CreatedAt" timestamp with time zone NOT NULL DEFAULT (now()),
+        "ResolvedAt" timestamp with time zone,
+        CONSTRAINT "PK_RefundRequests" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_RefundRequests_events_EventId" FOREIGN KEY ("EventId") REFERENCES events ("Id") ON DELETE CASCADE,
+        CONSTRAINT "FK_RefundRequests_orders_OrderId" FOREIGN KEY ("OrderId") REFERENCES orders ("Id") ON DELETE CASCADE,
+        CONSTRAINT "FK_RefundRequests_tickets_TicketId" FOREIGN KEY ("TicketId") REFERENCES tickets ("Id") ON DELETE CASCADE,
+        CONSTRAINT "FK_RefundRequests_users_UserId" FOREIGN KEY ("UserId") REFERENCES users ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE TABLE scanner_access_requests (
+        "Id" uuid NOT NULL,
+        "OrganizerId" uuid NOT NULL,
+        "EventId" uuid NOT NULL,
+        "RequestedByUserId" uuid NOT NULL,
+        "AccountType" character varying(20) NOT NULL,
+        "RequestedCount" integer NOT NULL DEFAULT 1,
+        "LabelPrefix" character varying(60),
+        "RequestedOperatorsJson" text,
+        "Notes" character varying(500),
+        "Status" character varying(20) NOT NULL,
+        "ReviewedByAdminId" uuid,
+        "ReviewNotes" character varying(500),
+        "RejectionReason" character varying(500),
+        "ReviewedAt" timestamp with time zone,
+        "CreatedAt" timestamp with time zone NOT NULL DEFAULT (now()),
+        "UpdatedAt" timestamp with time zone NOT NULL DEFAULT (now()),
+        CONSTRAINT "PK_scanner_access_requests" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_scanner_access_requests_events_EventId" FOREIGN KEY ("EventId") REFERENCES events ("Id") ON DELETE CASCADE,
+        CONSTRAINT "FK_scanner_access_requests_organizers_OrganizerId" FOREIGN KEY ("OrganizerId") REFERENCES organizers ("Id") ON DELETE CASCADE,
+        CONSTRAINT "FK_scanner_access_requests_users_RequestedByUserId" FOREIGN KEY ("RequestedByUserId") REFERENCES users ("Id") ON DELETE RESTRICT,
+        CONSTRAINT "FK_scanner_access_requests_users_ReviewedByAdminId" FOREIGN KEY ("ReviewedByAdminId") REFERENCES users ("Id") ON DELETE SET NULL
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE TABLE scanner_operators (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "OrganizerId" uuid NOT NULL,
+        "EventId" uuid NOT NULL,
+        "RequestId" uuid,
+        "AccountType" character varying(20) NOT NULL,
+        "ExpiresAt" timestamp with time zone,
+        "CreatedByAdminId" uuid,
+        "DeactivatedAt" timestamp with time zone,
+        "DeactivatedByUserId" uuid,
+        "CreatedAt" timestamp with time zone NOT NULL DEFAULT (now()),
+        "UpdatedAt" timestamp with time zone NOT NULL DEFAULT (now()),
+        CONSTRAINT "PK_scanner_operators" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_scanner_operators_events_EventId" FOREIGN KEY ("EventId") REFERENCES events ("Id") ON DELETE CASCADE,
+        CONSTRAINT "FK_scanner_operators_organizers_OrganizerId" FOREIGN KEY ("OrganizerId") REFERENCES organizers ("Id") ON DELETE CASCADE,
+        CONSTRAINT "FK_scanner_operators_scanner_access_requests_RequestId" FOREIGN KEY ("RequestId") REFERENCES scanner_access_requests ("Id") ON DELETE SET NULL,
+        CONSTRAINT "FK_scanner_operators_users_UserId" FOREIGN KEY ("UserId") REFERENCES users ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_EmailVerificationTokens_Token" ON "EmailVerificationTokens" ("Token");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_EmailVerificationTokens_UserId_Token" ON "EmailVerificationTokens" ("UserId", "Token");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_PhoneVerificationCodes_UserId_Code" ON "PhoneVerificationCodes" ("UserId", "Code");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_RefundRequests_EventId" ON "RefundRequests" ("EventId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_RefundRequests_OrderId" ON "RefundRequests" ("OrderId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_RefundRequests_TicketId" ON "RefundRequests" ("TicketId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_RefundRequests_UserId" ON "RefundRequests" ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_scanner_access_requests_EventId" ON scanner_access_requests ("EventId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_scanner_access_requests_OrganizerId_Status" ON scanner_access_requests ("OrganizerId", "Status");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_scanner_access_requests_RequestedByUserId" ON scanner_access_requests ("RequestedByUserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_scanner_access_requests_ReviewedByAdminId" ON scanner_access_requests ("ReviewedByAdminId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_scanner_operators_EventId" ON scanner_operators ("EventId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_scanner_operators_OrganizerId_EventId" ON scanner_operators ("OrganizerId", "EventId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE INDEX "IX_scanner_operators_RequestId" ON scanner_operators ("RequestId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    CREATE UNIQUE INDEX "IX_scanner_operators_UserId" ON scanner_operators ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261208230653_AddScannerAccessManagement') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261208230653_AddScannerAccessManagement', '8.0.11');
+    END IF;
+END $EF$;
+COMMIT;
+

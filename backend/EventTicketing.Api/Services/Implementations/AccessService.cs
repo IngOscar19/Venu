@@ -18,8 +18,48 @@ public class AccessService : IAccessService
         _dynamicQr = dynamicQr;
     }
 
-    public async Task<TicketValidationResultDto> ValidateAndCheckInAsync(ValidateTicketDto dto, Guid? organizerId = null, bool isAdmin = false)
+    public async Task<TicketValidationResultDto> ValidateAndCheckInAsync(
+        ValidateTicketDto dto,
+        Guid? organizerId = null,
+        bool isAdmin = false,
+        Guid? assignedEventId = null,
+        Guid? operatorUserId = null)
     {
+        // Si es operador de Venu Scanner, verificar en vivo que siga activo y vigente
+        if (!isAdmin && assignedEventId.HasValue && operatorUserId.HasValue)
+        {
+            var scannerOp = await _context.ScannerOperators
+                .AsNoTracking()
+                .Include(o => o.User)
+                .FirstOrDefaultAsync(o => o.UserId == operatorUserId.Value);
+
+            if (scannerOp == null || !scannerOp.User.IsActive)
+            {
+                return new TicketValidationResultDto(
+                    Success: false,
+                    Message: "Tu cuenta de Venu Scanner fue desactivada. No tienes permiso para validar boletos.",
+                    TicketCode: null,
+                    AttendeeName: null,
+                    SectionName: null,
+                    EventName: null,
+                    UsedAt: null
+                );
+            }
+
+            if (scannerOp.ExpiresAt.HasValue && scannerOp.ExpiresAt.Value < DateTime.UtcNow)
+            {
+                return new TicketValidationResultDto(
+                    Success: false,
+                    Message: "Tu cuenta temporal de Venu Scanner ha expirado.",
+                    TicketCode: null,
+                    AttendeeName: null,
+                    SectionName: null,
+                    EventName: null,
+                    UsedAt: null
+                );
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(dto.TicketCode))
         {
             return new TicketValidationResultDto(
@@ -104,8 +144,22 @@ public class AccessService : IAccessService
             }
         }
 
-        // Un organizador solo puede validar boletos de sus propios eventos
+        // Un organizador u operador solo puede validar boletos de sus propios eventos
         if (!isAdmin && (organizerId is null || ticket.Order?.Event?.OrganizerId != organizerId))
+        {
+            return new TicketValidationResultDto(
+                Success: false,
+                Message: "No tienes permiso para validar boletos de este evento.",
+                TicketCode: null,
+                AttendeeName: null,
+                SectionName: null,
+                EventName: null,
+                UsedAt: null
+            );
+        }
+
+        // Un operador de Venu Scanner está estrictamente restringido a su evento asignado
+        if (!isAdmin && assignedEventId.HasValue && ticket.Order?.EventId != assignedEventId.Value)
         {
             return new TicketValidationResultDto(
                 Success: false,

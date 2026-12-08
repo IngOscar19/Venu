@@ -117,7 +117,43 @@ public class AuthService : IAuthService
             throw new UnauthorizedAccessException("Credenciales de acceso incorrectas.");
         }
 
-        var token = GenerateJwtToken(user, user.Organizer?.Id);
+        if (!user.IsActive)
+        {
+            await _audit.LogAsync(
+                action:      AuditActions.UserLoginFailed,
+                entityType:  "User",
+                entityId:    user.Id,
+                userId:      user.Id,
+                details:     $"Intento de login en cuenta desactivada: {user.Email}",
+                httpContext: _httpContextAccessor.HttpContext);
+
+            throw new UnauthorizedAccessException("Tu cuenta ha sido desactivada. Contacta al administrador.");
+        }
+
+        Guid? effectiveOrganizerId = user.Organizer?.Id;
+        Guid? assignedEventId = null;
+
+        if (string.Equals(user.Role, "ACCESS_OPERATOR", StringComparison.OrdinalIgnoreCase))
+        {
+            var scannerOp = await _context.ScannerOperators
+                .AsNoTracking()
+                .FirstOrDefaultAsync(o => o.UserId == user.Id);
+
+            if (scannerOp == null)
+            {
+                throw new UnauthorizedAccessException("Tu cuenta de Venu Scanner no está vinculada a ningún evento.");
+            }
+
+            if (scannerOp.ExpiresAt.HasValue && scannerOp.ExpiresAt.Value < DateTime.UtcNow)
+            {
+                throw new UnauthorizedAccessException("Tu cuenta temporal de Venu Scanner ha expirado.");
+            }
+
+            effectiveOrganizerId = scannerOp.OrganizerId;
+            assignedEventId = scannerOp.EventId;
+        }
+
+        var token = GenerateJwtToken(user, effectiveOrganizerId, assignedEventId);
 
         await _audit.LogAsync(
             action:      AuditActions.UserLogin,
@@ -134,7 +170,7 @@ public class AuthService : IAuthService
             user.FirstName,
             user.LastName,
             user.Role,
-            user.Organizer?.Id,
+            effectiveOrganizerId,
             user.Organizer?.Status.ToString(),
             user.PhoneNumber,
             user.PhoneVerified,
@@ -205,7 +241,7 @@ public class AuthService : IAuthService
         return true;
     }
 
-    private string GenerateJwtToken(User user, Guid? organizerId)
+    private string GenerateJwtToken(User user, Guid? organizerId, Guid? assignedEventId = null)
     {
         var jwtSettings = _configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["Secret"] ?? throw new InvalidOperationException("JWT Secret not configured.");
@@ -229,6 +265,11 @@ public class AuthService : IAuthService
         if (organizerId.HasValue)
         {
             claims.Add(new Claim("organizerId", organizerId.Value.ToString()));
+        }
+
+        if (assignedEventId.HasValue)
+        {
+            claims.Add(new Claim("assignedEventId", assignedEventId.Value.ToString()));
         }
 
         var tokenDescriptor = new SecurityTokenDescriptor

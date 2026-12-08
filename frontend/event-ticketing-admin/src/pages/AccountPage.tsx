@@ -699,21 +699,39 @@ export function AccountPage() {
               </Link>
 
               {!isAdmin ? (
-                <Link
-                  to="/events/new"
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-[#0D1117] hover:bg-[#21262D] text-[#8B949E] hover:text-[#F0F6FC] transition-colors group"
-                >
-                  <span>Crear Nuevo Evento</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-[#6E7681] group-hover:text-[#FA4616] group-hover:translate-x-0.5 transition-all" />
-                </Link>
+                <>
+                  <Link
+                    to="/events/new"
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-[#0D1117] hover:bg-[#21262D] text-[#8B949E] hover:text-[#F0F6FC] transition-colors group"
+                  >
+                    <span>Crear Nuevo Evento</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#6E7681] group-hover:text-[#FA4616] group-hover:translate-x-0.5 transition-all" />
+                  </Link>
+                  <Link
+                    to="/scanner-access"
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-[#0D1117] hover:bg-[#21262D] text-[#8B949E] hover:text-[#F0F6FC] transition-colors group"
+                  >
+                    <span>Solicitar Cuentas Venu Scanner</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#6E7681] group-hover:text-[#FA4616] group-hover:translate-x-0.5 transition-all" />
+                  </Link>
+                </>
               ) : (
-                <Link
-                  to="/admin/verifications"
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-[#0D1117] hover:bg-[#21262D] text-[#8B949E] hover:text-[#F0F6FC] transition-colors group"
-                >
-                  <span>Solicitudes de Verificación</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-[#6E7681] group-hover:text-[#FA4616] group-hover:translate-x-0.5 transition-all" />
-                </Link>
+                <>
+                  <Link
+                    to="/admin/verifications"
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-[#0D1117] hover:bg-[#21262D] text-[#8B949E] hover:text-[#F0F6FC] transition-colors group"
+                  >
+                    <span>Solicitudes de Verificación</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#6E7681] group-hover:text-[#FA4616] group-hover:translate-x-0.5 transition-all" />
+                  </Link>
+                  <Link
+                    to="/admin/scanner-access"
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-[#0D1117] hover:bg-[#21262D] text-[#8B949E] hover:text-[#F0F6FC] transition-colors group"
+                  >
+                    <span>Solicitudes de Venu Scanner</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#6E7681] group-hover:text-[#FA4616] group-hover:translate-x-0.5 transition-all" />
+                  </Link>
+                </>
               )}
             </div>
           </div>

@@ -23,6 +23,13 @@ export function ProtectedRoute() {
 
       try {
         const profile = await authService.getProfile()
+        const role = String(profile.role || '').toUpperCase()
+        if (role !== 'ADMIN' && role !== 'ORGANIZER') {
+          if (isMounted) {
+            logout()
+          }
+          return
+        }
         if (isMounted) {
           const storedUser = localStorage.getItem('user')
           const parsed = storedUser ? JSON.parse(storedUser) : {}

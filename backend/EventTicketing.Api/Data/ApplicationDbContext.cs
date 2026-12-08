@@ -12,6 +12,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Organizer> Organizers => Set<Organizer>();
     public DbSet<OrganizerVerification> OrganizerVerifications => Set<OrganizerVerification>();
+    public DbSet<ScannerAccessRequest> ScannerAccessRequests => Set<ScannerAccessRequest>();
+    public DbSet<ScannerOperator> ScannerOperators => Set<ScannerOperator>();
 
     // ── Catálogos ────────────────────────────────────────────────────
     public DbSet<EventType> EventTypes => Set<EventType>();

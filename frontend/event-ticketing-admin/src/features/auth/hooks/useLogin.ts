@@ -11,6 +11,15 @@ export function useLogin() {
     mutationFn: async (credentials: LoginDto) => {
       setError(null)
       const data = await authService.login(credentials)
+      const role = String(data.role || '').toUpperCase()
+      if (role === 'ACCESS_OPERATOR') {
+        throw new Error(
+          'Esta cuenta es exclusiva para la aplicación móvil Venu Scanner y no tiene acceso al panel web.'
+        )
+      }
+      if (role !== 'ADMIN' && role !== 'ORGANIZER') {
+        throw new Error('Esta cuenta no tiene permisos para ingresar al panel de Venú.')
+      }
       setAuth(data)
       return data
     },

@@ -67,6 +67,56 @@ public static class DbInitializer
                 CREATE INDEX IF NOT EXISTS ""IX_RefundRequests_TicketId"" ON ""RefundRequests"" (""TicketId"");
                 CREATE INDEX IF NOT EXISTS ""IX_RefundRequests_EventId"" ON ""RefundRequests"" (""EventId"");
                 CREATE INDEX IF NOT EXISTS ""IX_RefundRequests_UserId"" ON ""RefundRequests"" (""UserId"");
+
+                CREATE TABLE IF NOT EXISTS scanner_access_requests (
+                    ""Id"" uuid NOT NULL PRIMARY KEY,
+                    ""OrganizerId"" uuid NOT NULL,
+                    ""EventId"" uuid NOT NULL,
+                    ""RequestedByUserId"" uuid NOT NULL,
+                    ""AccountType"" character varying(20) NOT NULL,
+                    ""RequestedCount"" integer NOT NULL DEFAULT 1,
+                    ""LabelPrefix"" character varying(60),
+                    ""RequestedOperatorsJson"" text,
+                    ""Notes"" character varying(500),
+                    ""Status"" character varying(20) NOT NULL,
+                    ""ReviewedByAdminId"" uuid,
+                    ""ReviewNotes"" character varying(500),
+                    ""RejectionReason"" character varying(500),
+                    ""ReviewedAt"" timestamp with time zone,
+                    ""CreatedAt"" timestamp with time zone NOT NULL DEFAULT (now()),
+                    ""UpdatedAt"" timestamp with time zone NOT NULL DEFAULT (now()),
+                    CONSTRAINT ""FK_scanner_access_requests_events_EventId"" FOREIGN KEY (""EventId"") REFERENCES events (""Id"") ON DELETE CASCADE,
+                    CONSTRAINT ""FK_scanner_access_requests_organizers_OrganizerId"" FOREIGN KEY (""OrganizerId"") REFERENCES organizers (""Id"") ON DELETE CASCADE,
+                    CONSTRAINT ""FK_scanner_access_requests_users_RequestedByUserId"" FOREIGN KEY (""RequestedByUserId"") REFERENCES users (""Id"") ON DELETE RESTRICT,
+                    CONSTRAINT ""FK_scanner_access_requests_users_ReviewedByAdminId"" FOREIGN KEY (""ReviewedByAdminId"") REFERENCES users (""Id"") ON DELETE SET NULL
+                );
+                CREATE INDEX IF NOT EXISTS ""IX_scanner_access_requests_EventId"" ON scanner_access_requests (""EventId"");
+                CREATE INDEX IF NOT EXISTS ""IX_scanner_access_requests_OrganizerId_Status"" ON scanner_access_requests (""OrganizerId"", ""Status"");
+                CREATE INDEX IF NOT EXISTS ""IX_scanner_access_requests_RequestedByUserId"" ON scanner_access_requests (""RequestedByUserId"");
+                CREATE INDEX IF NOT EXISTS ""IX_scanner_access_requests_ReviewedByAdminId"" ON scanner_access_requests (""ReviewedByAdminId"");
+
+                CREATE TABLE IF NOT EXISTS scanner_operators (
+                    ""Id"" uuid NOT NULL PRIMARY KEY,
+                    ""UserId"" uuid NOT NULL,
+                    ""OrganizerId"" uuid NOT NULL,
+                    ""EventId"" uuid NOT NULL,
+                    ""RequestId"" uuid,
+                    ""AccountType"" character varying(20) NOT NULL,
+                    ""ExpiresAt"" timestamp with time zone,
+                    ""CreatedByAdminId"" uuid,
+                    ""DeactivatedAt"" timestamp with time zone,
+                    ""DeactivatedByUserId"" uuid,
+                    ""CreatedAt"" timestamp with time zone NOT NULL DEFAULT (now()),
+                    ""UpdatedAt"" timestamp with time zone NOT NULL DEFAULT (now()),
+                    CONSTRAINT ""FK_scanner_operators_events_EventId"" FOREIGN KEY (""EventId"") REFERENCES events (""Id"") ON DELETE CASCADE,
+                    CONSTRAINT ""FK_scanner_operators_organizers_OrganizerId"" FOREIGN KEY (""OrganizerId"") REFERENCES organizers (""Id"") ON DELETE CASCADE,
+                    CONSTRAINT ""FK_scanner_operators_scanner_access_requests_RequestId"" FOREIGN KEY (""RequestId"") REFERENCES scanner_access_requests (""Id"") ON DELETE SET NULL,
+                    CONSTRAINT ""FK_scanner_operators_users_UserId"" FOREIGN KEY (""UserId"") REFERENCES users (""Id"") ON DELETE CASCADE
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS ""IX_scanner_operators_UserId"" ON scanner_operators (""UserId"");
+                CREATE INDEX IF NOT EXISTS ""IX_scanner_operators_EventId"" ON scanner_operators (""EventId"");
+                CREATE INDEX IF NOT EXISTS ""IX_scanner_operators_OrganizerId_EventId"" ON scanner_operators (""OrganizerId"", ""EventId"");
+                CREATE INDEX IF NOT EXISTS ""IX_scanner_operators_RequestId"" ON scanner_operators (""RequestId"");
             ");
         }
         catch

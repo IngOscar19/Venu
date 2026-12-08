@@ -1,5 +1,5 @@
 import { NavLink, Link } from 'react-router-dom'
-import { LayoutDashboard, Calendar, PlusCircle, LogOut, ShieldCheck, Shield, Users, User, X, RotateCcw } from 'lucide-react'
+import { LayoutDashboard, Calendar, PlusCircle, LogOut, ShieldCheck, Shield, Users, User, X, RotateCcw, QrCode } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
 
@@ -26,6 +26,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     ...(!isAdmin
       ? [
           { to: '/events/new', label: 'Crear Evento', icon: PlusCircle },
+          { to: '/scanner-access', label: 'Venu Scanner', icon: QrCode },
           { to: '/verification', label: 'Verificación', icon: Shield },
         ]
       : []),
@@ -35,6 +36,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const adminItems = [
     { to: '/admin/organizers', label: 'Organizadores', icon: Users },
     { to: '/admin/verifications', label: 'Verificaciones', icon: ShieldCheck },
+    { to: '/admin/scanner-access', label: 'Venu Scanner', icon: QrCode },
   ]
 
   return (

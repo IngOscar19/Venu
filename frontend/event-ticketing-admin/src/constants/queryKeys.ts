@@ -20,4 +20,10 @@ export const QUERY_KEYS = {
     list: (filters?: Record<string, any>) => ['refunds', 'list', filters] as const,
     eventSummary: (eventId: string) => ['refunds', 'event-summary', eventId] as const,
   },
+  scanner: {
+    myRequests: ['scanner', 'requests', 'mine'] as const,
+    myOperators: ['scanner', 'operators', 'mine'] as const,
+    adminRequests: (filters?: Record<string, any>) => ['scanner', 'admin', 'requests', filters] as const,
+    adminOperators: (filters?: Record<string, any>) => ['scanner', 'admin', 'operators', filters] as const,
+  },
 } as const

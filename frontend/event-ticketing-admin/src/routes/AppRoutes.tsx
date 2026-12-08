@@ -12,7 +12,9 @@ const EventWizardPage = lazy(() => import('@/pages/EventWizardPage'))
 const EventDetailPage = lazy(() => import('@/pages/EventDetailPage'))
 const AdminOrganizersPage = lazy(() => import('@/features/admin/pages/AdminOrganizersPage'))
 const VerificationRequestPage = lazy(() => import('@/features/organizer/pages/VerificationRequestPage'))
+const ScannerAccessPage = lazy(() => import('@/features/organizer/pages/ScannerAccessPage'))
 const AdminVerificationsPage = lazy(() => import('@/features/admin/pages/AdminVerificationsPage'))
+const AdminScannerAccessPage = lazy(() => import('@/features/admin/pages/AdminScannerAccessPage'))
 const RefundsPage = lazy(() => import('@/features/refunds/pages/RefundsPage'))
 const AccountPage = lazy(() => import('@/pages/AccountPage'))
 const LegalPage = lazy(() => import('@/pages/LegalPage'))
@@ -52,8 +54,10 @@ export function AppRoutes() {
             <Route path="/account" element={<AccountPage />} />
             <Route path="/profile" element={<Navigate to="/account" replace />} />
             <Route path="/verification" element={<VerificationRequestPage />} />
+            <Route path="/scanner-access" element={<ScannerAccessPage />} />
             <Route path="/admin/organizers" element={<AdminOrganizersPage />} />
             <Route path="/admin/verifications" element={<AdminVerificationsPage />} />
+            <Route path="/admin/scanner-access" element={<AdminScannerAccessPage />} />
           </Route>
         </Route>
 

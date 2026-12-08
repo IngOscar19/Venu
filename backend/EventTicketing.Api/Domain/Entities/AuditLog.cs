@@ -67,4 +67,12 @@ public static class AuditActions
     public const string OrderCancelled = "ORDER_CANCELLED";
     public const string TicketUsed     = "TICKET_USED";
     public const string TicketInvalid  = "TICKET_INVALID";
+
+    // Venu Scanner
+    public const string ScannerRequestSubmitted  = "SCANNER_REQUEST_SUBMITTED";
+    public const string ScannerRequestApproved   = "SCANNER_REQUEST_APPROVED";
+    public const string ScannerRequestRejected   = "SCANNER_REQUEST_REJECTED";
+    public const string ScannerOperatorDeactivated = "SCANNER_OPERATOR_DEACTIVATED";
+    public const string ScannerOperatorActivated   = "SCANNER_OPERATOR_ACTIVATED";
+    public const string ScannerPasswordReset       = "SCANNER_PASSWORD_RESET";
 }

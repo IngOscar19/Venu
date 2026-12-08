@@ -117,6 +117,7 @@ builder.Services.AddScoped<IEventService, EventService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddScoped<IAccessService, AccessService>();
+builder.Services.AddScoped<IScannerAccessService, ScannerAccessService>();
 builder.Services.AddScoped<IOrganizerService, OrganizerService>();
 builder.Services.AddScoped<IGeneradorQr, QrCoderGenerador>();
 builder.Services.AddScoped<IDynamicQrService, DynamicQrService>();
