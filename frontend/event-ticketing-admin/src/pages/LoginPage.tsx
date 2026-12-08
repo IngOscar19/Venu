@@ -110,14 +110,6 @@ export function LoginPage() {
                   ¿No tienes una cuenta? <span className="font-semibold text-[#FA4616] underline underline-offset-4">Regístrate como organizador</span>
                 </button>
               </div>
-
-              {/* Demo Credentials Hint */}
-              <div className="mt-5 pt-4 border-t border-[#21262D] text-center">
-                <p className="text-[11px] font-mono text-[#6E7681]">Credenciales demo:</p>
-                <p className="text-xs font-mono text-[#8B949E] mt-0.5 select-all">
-                  admin@eventticketing.com | Admin123!
-                </p>
-              </div>
             </>
           ) : (
             <>

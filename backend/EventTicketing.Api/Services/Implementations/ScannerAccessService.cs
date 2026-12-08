@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -7,6 +8,7 @@ using EventTicketing.Api.Data;
 using EventTicketing.Api.Domain.Entities;
 using EventTicketing.Api.Domain.Enums;
 using EventTicketing.Api.DTOs.Scanner;
+using EventTicketing.Api.Infrastructure.Email;
 using EventTicketing.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +19,7 @@ public class ScannerAccessService : IScannerAccessService
 {
     private readonly ApplicationDbContext _context;
     private readonly IAuditService _audit;
+    private readonly IEmailService _emailService;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
@@ -26,10 +29,12 @@ public class ScannerAccessService : IScannerAccessService
     public ScannerAccessService(
         ApplicationDbContext context,
         IAuditService audit,
+        IEmailService emailService,
         IHttpContextAccessor httpContextAccessor)
     {
         _context = context;
         _audit = audit;
+        _emailService = emailService;
         _httpContextAccessor = httpContextAccessor;
     }
 
@@ -242,6 +247,7 @@ public class ScannerAccessService : IScannerAccessService
     {
         var request = await _context.ScannerAccessRequests
             .Include(r => r.Event)
+            .Include(r => r.RequestedByUser)
             .Include(r => r.Organizer)
                 .ThenInclude(o => o.User)
             .FirstOrDefaultAsync(r => r.Id == requestId)
@@ -419,13 +425,37 @@ public class ScannerAccessService : IScannerAccessService
             details: $"Aprobada solicitud {request.AccountType}: {createdCredentials.Count} cuenta(s) creada(s) para evento '{request.Event.Name}'",
             httpContext: _httpContextAccessor.HttpContext);
 
+        // Enviar las credenciales por correo a la cuenta que solicitó la creación
+        var recipientEmail = !string.IsNullOrWhiteSpace(request.RequestedByUser?.Email)
+            ? request.RequestedByUser.Email
+            : request.Organizer.User.Email;
+
+        var emailSubject = $"Accesos de Venu Scanner aprobados — {request.Event.Name}";
+        var emailHtml = BuildCredentialsEmailHtml(
+            organizerName: request.Organizer.Name,
+            eventName: request.Event.Name,
+            accountType: request.AccountType,
+            credentials: createdCredentials,
+            reviewNotes: request.ReviewNotes,
+            isPasswordReset: false);
+
+        var emailResult = await _emailService.EnviarCorreoAsync(recipientEmail, emailSubject, emailHtml);
+
+        var message = emailResult.Exito
+            ? $"Se crearon {createdCredentials.Count} cuenta(s) y se enviaron por correo a {recipientEmail}."
+            : $"Se crearon {createdCredentials.Count} cuenta(s), pero hubo un error al enviar el correo a {recipientEmail}.";
+
         return new ApproveScannerRequestResultDto(
             request.Id,
-            $"Se crearon {createdCredentials.Count} cuenta(s) de Venu Scanner correctamente.",
+            message,
             request.Event.Name,
             request.Organizer.Name,
             request.AccountType,
-            createdCredentials
+            createdCredentials,
+            recipientEmail,
+            emailResult.Exito,
+            emailResult.EsSimulado,
+            emailResult.Error
         );
     }
 
@@ -534,7 +564,10 @@ public class ScannerAccessService : IScannerAccessService
         var op = await _context.ScannerOperators
             .Include(o => o.User)
             .Include(o => o.Organizer)
+                .ThenInclude(org => org.User)
             .Include(o => o.Event)
+            .Include(o => o.Request)
+                .ThenInclude(r => r!.RequestedByUser)
             .FirstOrDefaultAsync(o => o.Id == operatorId)
             ?? throw new NotFoundException("Cuenta de operador no encontrada.");
 
@@ -553,7 +586,11 @@ public class ScannerAccessService : IScannerAccessService
             details: $"Contraseña regenerada para operador {op.User.Email} por Venú Admin.",
             httpContext: _httpContextAccessor.HttpContext);
 
-        return new GeneratedScannerCredentialDto(
+        var recipientEmail = !string.IsNullOrWhiteSpace(op.Request?.RequestedByUser?.Email)
+            ? op.Request!.RequestedByUser.Email
+            : op.Organizer.User.Email;
+
+        var cred = new GeneratedScannerCredentialDto(
             op.Id,
             op.UserId,
             op.User.FirstName,
@@ -565,6 +602,27 @@ public class ScannerAccessService : IScannerAccessService
             op.Organizer.Name,
             op.ExpiresAt
         );
+
+        var emailHtml = BuildCredentialsEmailHtml(
+            organizerName: op.Organizer.Name,
+            eventName: op.Event.Name,
+            accountType: op.AccountType,
+            credentials: new List<GeneratedScannerCredentialDto> { cred },
+            reviewNotes: null,
+            isPasswordReset: true);
+
+        var emailResult = await _emailService.EnviarCorreoAsync(
+            recipientEmail,
+            $"Nueva contraseña de Venu Scanner — {op.Event.Name}",
+            emailHtml);
+
+        return cred with
+        {
+            RecipientEmail = recipientEmail,
+            EmailSent = emailResult.Exito,
+            EmailSimulated = emailResult.EsSimulado,
+            EmailError = emailResult.Error
+        };
     }
 
     private static ScannerRequestDto MapRequest(ScannerAccessRequest r, int createdOperatorsCount)
@@ -669,5 +727,88 @@ public class ScannerAccessService : IScannerAccessService
             clean = "evento";
 
         return clean.Length > maxLength ? clean[..maxLength].Trim('-') : clean;
+    }
+
+    private static string BuildCredentialsEmailHtml(
+        string organizerName,
+        string eventName,
+        ScannerAccountType accountType,
+        List<GeneratedScannerCredentialDto> credentials,
+        string? reviewNotes,
+        bool isPasswordReset)
+    {
+        var encOrg = WebUtility.HtmlEncode(organizerName);
+        var encEvent = WebUtility.HtmlEncode(eventName);
+        var typeLabel = accountType == ScannerAccountType.TEMPORARY ? "Temporal" : "Fija / Personal";
+        var expiryText = credentials.FirstOrDefault()?.ExpiresAt is DateTime exp
+            ? $"{exp:dd/MM/yyyy HH:mm} UTC"
+            : "Sin fecha de expiración (activa hasta desactivación)";
+
+        var rows = new StringBuilder();
+        foreach (var c in credentials)
+        {
+            var fullName = WebUtility.HtmlEncode($"{c.FirstName} {c.LastName}".Trim());
+            var email = WebUtility.HtmlEncode(c.Email);
+            var pass = WebUtility.HtmlEncode(c.TemporaryPassword);
+            rows.Append($@"
+                <tr>
+                    <td style='padding:10px 12px;border-bottom:1px solid #21262D;color:#F0F6FC;font-size:13px;'>{fullName}</td>
+                    <td style='padding:10px 12px;border-bottom:1px solid #21262D;color:#C9D1D9;font-family:monospace;font-size:12px;'>{email}</td>
+                    <td style='padding:10px 12px;border-bottom:1px solid #21262D;color:#FA4616;font-family:monospace;font-weight:bold;font-size:13px;'>{pass}</td>
+                </tr>");
+        }
+
+        var title = isPasswordReset
+            ? "Nueva contraseña de acceso para Venu Scanner"
+            : "Tus cuentas de Venu Scanner están listas";
+
+        var intro = isPasswordReset
+            ? $"Venú Admin generó una nueva contraseña para una cuenta de operador vinculada exclusivamente al evento <strong>{encEvent}</strong>."
+            : $"Tu solicitud de cuentas de acceso para la aplicación <strong>Venu Scanner</strong> ha sido aprobada. Estas cuentas están restringidas exclusivamente para validar boletos del evento <strong>{encEvent}</strong>.";
+
+        var notesBlock = !string.IsNullOrWhiteSpace(reviewNotes)
+            ? $"<div style='margin-top:16px;padding:12px 14px;background:#0D1117;border:1px solid #30363D;border-radius:10px;color:#C9D1D9;font-size:12px;'><strong>Nota de Venú Admin:</strong> {WebUtility.HtmlEncode(reviewNotes)}</div>"
+            : string.Empty;
+
+        return $@"
+<!DOCTYPE html>
+<html lang='es'>
+<body style='margin:0;padding:24px;background-color:#0D1117;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#F0F6FC;'>
+  <div style='max-width:640px;margin:0 auto;background:#161B22;border:1px solid #30363D;border-radius:16px;padding:28px;'>
+    <div style='margin-bottom:20px;border-bottom:1px solid #21262D;padding-bottom:16px;'>
+      <h1 style='margin:0;font-size:22px;color:#F0F6FC;'>Ven<span style='color:#FA4616;'>ú</span> Scanner</h1>
+      <p style='margin:6px 0 0;font-size:14px;color:#8B949E;'>{title}</p>
+    </div>
+
+    <p style='font-size:14px;line-height:1.6;color:#C9D1D9;'>Hola <strong>{encOrg}</strong>,</p>
+    <p style='font-size:14px;line-height:1.6;color:#C9D1D9;'>{intro}</p>
+
+    <div style='margin:18px 0;padding:14px;background:#0D1117;border:1px solid #21262D;border-radius:12px;font-size:12px;color:#8B949E;'>
+      <div><strong style='color:#F0F6FC;'>Evento permitido:</strong> {encEvent}</div>
+      <div style='margin-top:4px;'><strong style='color:#F0F6FC;'>Tipo de cuenta:</strong> {typeLabel}</div>
+      <div style='margin-top:4px;'><strong style='color:#F0F6FC;'>Vigencia:</strong> {expiryText}</div>
+    </div>
+
+    <table style='width:100%;border-collapse:collapse;background:#0D1117;border:1px solid #30363D;border-radius:10px;overflow:hidden;'>
+      <thead>
+        <tr style='background:#21262D;text-align:left;'>
+          <th style='padding:10px 12px;font-size:11px;text-transform:uppercase;color:#8B949E;'>Operador</th>
+          <th style='padding:10px 12px;font-size:11px;text-transform:uppercase;color:#8B949E;'>Correo / Usuario</th>
+          <th style='padding:10px 12px;font-size:11px;text-transform:uppercase;color:#8B949E;'>Contraseña</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows}
+      </tbody>
+    </table>
+
+    {notesBlock}
+
+    <p style='margin-top:20px;font-size:12px;line-height:1.6;color:#8B949E;'>
+      <strong>Importante:</strong> Estas cuentas son exclusivas para la app móvil <strong>Venu Scanner</strong>, solo permiten escanear boletos de <strong>{encEvent}</strong> y no tienen acceso al panel web. Puedes desactivarlas en cualquier momento desde tu panel de organizador.
+    </p>
+  </div>
+</body>
+</html>";
     }
 }

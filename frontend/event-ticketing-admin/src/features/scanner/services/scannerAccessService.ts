@@ -60,6 +60,10 @@ export interface GeneratedScannerCredentialDto {
   eventName: string
   organizerName: string
   expiresAt?: string | null
+  recipientEmail?: string | null
+  emailSent?: boolean
+  emailSimulated?: boolean
+  emailError?: string | null
 }
 
 export interface ApproveScannerRequestResultDto {
@@ -69,6 +73,10 @@ export interface ApproveScannerRequestResultDto {
   organizerName: string
   accountType: ScannerAccountType
   credentials: GeneratedScannerCredentialDto[]
+  recipientEmail: string
+  emailSent: boolean
+  emailSimulated: boolean
+  emailError?: string | null
 }
 
 export interface ScannerOperatorDto {

@@ -58,7 +58,11 @@ public record GeneratedScannerCredentialDto(
     ScannerAccountType AccountType,
     string EventName,
     string OrganizerName,
-    DateTime? ExpiresAt
+    DateTime? ExpiresAt,
+    string? RecipientEmail = null,
+    bool EmailSent = false,
+    bool EmailSimulated = false,
+    string? EmailError = null
 );
 
 public record ApproveScannerRequestResultDto(
@@ -67,7 +71,11 @@ public record ApproveScannerRequestResultDto(
     string EventName,
     string OrganizerName,
     ScannerAccountType AccountType,
-    List<GeneratedScannerCredentialDto> Credentials
+    List<GeneratedScannerCredentialDto> Credentials,
+    string RecipientEmail,
+    bool EmailSent,
+    bool EmailSimulated,
+    string? EmailError
 );
 
 public record ScannerOperatorDto(

@@ -58,6 +58,10 @@ public class AccessService : IAccessService
                     UsedAt: null
                 );
             }
+
+            // Asegurar siempre el EventId real desde BD
+            assignedEventId = scannerOp.EventId;
+            organizerId = scannerOp.OrganizerId;
         }
 
         if (string.IsNullOrWhiteSpace(dto.TicketCode))

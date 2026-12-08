@@ -78,6 +78,10 @@ export function AdminScannerAccessPage() {
     title: string
     subtitle: string
     credentials: GeneratedScannerCredentialDto[]
+    recipientEmail?: string | null
+    emailSent?: boolean
+    emailSimulated?: boolean
+    emailError?: string | null
   } | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
@@ -123,6 +127,10 @@ export function AdminScannerAccessPage() {
         title: `Cuentas de Venu Scanner Creadas (${result.credentials.length})`,
         subtitle: `${result.organizerName} · Evento: ${result.eventName}`,
         credentials: result.credentials,
+        recipientEmail: result.recipientEmail,
+        emailSent: result.emailSent,
+        emailSimulated: result.emailSimulated,
+        emailError: result.emailError,
       })
       queryClient.invalidateQueries({ queryKey: ['scanner', 'admin'] })
     },
@@ -164,6 +172,10 @@ export function AdminScannerAccessPage() {
         title: 'Nueva Contraseña Generada',
         subtitle: `${cred.organizerName} · Evento: ${cred.eventName}`,
         credentials: [cred],
+        recipientEmail: cred.recipientEmail,
+        emailSent: cred.emailSent,
+        emailSimulated: cred.emailSimulated,
+        emailError: cred.emailError,
       })
     },
   })
@@ -550,7 +562,7 @@ export function AdminScannerAccessPage() {
         open={!!approveTarget}
         onClose={() => setApproveTarget(null)}
         title="Aprobar y crear cuentas de Venu Scanner"
-        description="Se crearán las cuentas con contraseñas seguras listas para copiar y compartir."
+        description="Se crearán las cuentas ligadas exclusivamente a este evento y se enviarán por correo al solicitante."
       >
         {approveTarget && (
           <div className="space-y-4">
@@ -681,10 +693,29 @@ export function AdminScannerAccessPage() {
       >
         {credentialsModal && (
           <div className="space-y-4">
-            <div className="flex items-start gap-2.5 rounded-xl bg-amber-950/40 border border-amber-800/60 p-3.5 text-xs text-amber-200">
+            {credentialsModal.emailSent ? (
+              <div className="flex items-start gap-2.5 rounded-xl bg-emerald-950/40 border border-emerald-800/60 p-3.5 text-xs text-emerald-200">
+                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Correo enviado:</strong> Las credenciales fueron enviadas automáticamente a{' '}
+                  <strong className="font-mono">{credentialsModal.recipientEmail}</strong>.
+                  {credentialsModal.emailSimulated && ' (Modo simulado en servidor sin SMTP configurado)'}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-start gap-2.5 rounded-xl bg-amber-950/40 border border-amber-800/60 p-3.5 text-xs text-amber-200">
+                <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>
+                  <strong>No se pudo enviar el correo a {credentialsModal.recipientEmail || 'el solicitante'}</strong>
+                  {credentialsModal.emailError ? ` (${credentialsModal.emailError})` : ''}. Cópialas desde aquí para compartirlas manualmente.
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-start gap-2.5 rounded-xl bg-[#0D1117] border border-[#30363D] p-3 text-xs text-[#8B949E]">
               <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
               <span>
-                <strong>Importante:</strong> Por seguridad, estas contraseñas se muestran una sola vez. Cópialas ahora para compartirlas con el organizador. Si se pierden después, podrás regenerarlas desde la pestaña de Operadores.
+                Por seguridad, estas contraseñas solo se muestran una vez. También puedes copiarlas aquí como respaldo.
               </span>
             </div>
 
