@@ -80,6 +80,60 @@ class AuthRepository {
     }
   }
 
+  Future<Map<String, dynamic>> requestPasswordReset(String email) async {
+    try {
+      final response = await _apiClient.dio.post(
+        ApiEndpoints.forgotPassword,
+        data: {'email': email.trim()},
+      );
+      return Map<String, dynamic>.from(response.data as Map);
+    } on DioException catch (e) {
+      throw Exception(_parseDioError(e, 'No se pudo enviar el código de recuperación.'));
+    }
+  }
+
+  Future<String> verifyResetCode({
+    required String email,
+    required String code,
+  }) async {
+    try {
+      final response = await _apiClient.dio.post(
+        ApiEndpoints.verifyResetCode,
+        data: {
+          'email': email.trim(),
+          'code': code.trim(),
+        },
+      );
+      final data = response.data as Map<String, dynamic>;
+      final token = data['resetToken']?.toString();
+      if (token == null || token.isEmpty) {
+        throw Exception('Respuesta inválida del servidor.');
+      }
+      return token;
+    } on DioException catch (e) {
+      throw Exception(_parseDioError(e, 'El código ingresado es incorrecto o expiró.'));
+    }
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    try {
+      await _apiClient.dio.post(
+        ApiEndpoints.resetPassword,
+        data: {
+          'email': email.trim(),
+          'resetToken': resetToken,
+          'newPassword': newPassword,
+        },
+      );
+    } on DioException catch (e) {
+      throw Exception(_parseDioError(e, 'No se pudo actualizar la contraseña.'));
+    }
+  }
+
   String _parseDioError(DioException e, String fallback) {
     final data = e.response?.data;
     if (data is Map) {

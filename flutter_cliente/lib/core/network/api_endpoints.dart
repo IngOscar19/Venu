@@ -1,8 +1,11 @@
 class ApiEndpoints {
-  // Auth (AuthController.cs)
+  // Auth (AuthController.cs / PasswordResetController.cs)
   static const String login = '/api/auth/login';
   static const String register = '/api/auth/register';
   static const String me = '/api/auth/me';
+  static const String forgotPassword = '/api/auth/forgot-password';
+  static const String verifyResetCode = '/api/auth/verify-reset-code';
+  static const String resetPassword = '/api/auth/reset-password';
 
   // Eventos (EventsController.cs)
   static const String eventos = '/api/events';

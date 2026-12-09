@@ -849,3 +849,57 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261209000808_AddPasswordResetCodes') THEN
+    CREATE TABLE "PasswordResetCodes" (
+        "Id" uuid NOT NULL,
+        "UserId" uuid NOT NULL,
+        "Email" character varying(256) NOT NULL,
+        "Code" character varying(10) NOT NULL,
+        "ResetToken" character varying(128),
+        "Attempts" integer NOT NULL DEFAULT 0,
+        "IsVerified" boolean NOT NULL DEFAULT FALSE,
+        "IsUsed" boolean NOT NULL DEFAULT FALSE,
+        "CreatedAt" timestamp with time zone NOT NULL DEFAULT (now()),
+        "ExpiresAt" timestamp with time zone NOT NULL,
+        "ResetTokenExpiresAt" timestamp with time zone,
+        CONSTRAINT "PK_PasswordResetCodes" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_PasswordResetCodes_users_UserId" FOREIGN KEY ("UserId") REFERENCES users ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261209000808_AddPasswordResetCodes') THEN
+    CREATE INDEX "IX_PasswordResetCodes_Email_Code" ON "PasswordResetCodes" ("Email", "Code");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261209000808_AddPasswordResetCodes') THEN
+    CREATE INDEX "IX_PasswordResetCodes_ResetToken" ON "PasswordResetCodes" ("ResetToken");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261209000808_AddPasswordResetCodes') THEN
+    CREATE INDEX "IX_PasswordResetCodes_UserId" ON "PasswordResetCodes" ("UserId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261209000808_AddPasswordResetCodes') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261209000808_AddPasswordResetCodes', '8.0.11');
+    END IF;
+END $EF$;
+COMMIT;
+

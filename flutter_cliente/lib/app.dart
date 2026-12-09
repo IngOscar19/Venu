@@ -3,6 +3,7 @@ import 'core/navigation/app_navigator.dart';
 import 'core/theme/broncos_theme.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/register_screen.dart';
+import 'features/auth/presentation/forgot_password_screen.dart';
 import 'features/eventos/presentation/eventos_catalogo_screen.dart';
 import 'features/eventos/presentation/evento_detalle_screen.dart';
 import 'features/checkout/presentation/checkout_screen.dart';
@@ -45,6 +46,13 @@ class EventTicketingApp extends StatelessWidget {
             return MaterialPageRoute(
               settings: settings,
               builder: (_) => const RegisterScreen(),
+            );
+
+          case '/forgot-password':
+            final initialEmail = settings.arguments as String?;
+            return MaterialPageRoute(
+              settings: settings,
+              builder: (_) => ForgotPasswordScreen(initialEmail: initialEmail),
             );
 
           case '/evento-detalle':

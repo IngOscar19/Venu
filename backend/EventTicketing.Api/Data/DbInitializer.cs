@@ -117,6 +117,23 @@ public static class DbInitializer
                 CREATE INDEX IF NOT EXISTS ""IX_scanner_operators_EventId"" ON scanner_operators (""EventId"");
                 CREATE INDEX IF NOT EXISTS ""IX_scanner_operators_OrganizerId_EventId"" ON scanner_operators (""OrganizerId"", ""EventId"");
                 CREATE INDEX IF NOT EXISTS ""IX_scanner_operators_RequestId"" ON scanner_operators (""RequestId"");
+
+                CREATE TABLE IF NOT EXISTS ""PasswordResetCodes"" (
+                    ""Id"" uuid NOT NULL PRIMARY KEY,
+                    ""UserId"" uuid NOT NULL,
+                    ""Email"" character varying(256) NOT NULL,
+                    ""Code"" character varying(10) NOT NULL,
+                    ""ResetToken"" character varying(128),
+                    ""Attempts"" integer NOT NULL DEFAULT 0,
+                    ""IsVerified"" boolean NOT NULL DEFAULT FALSE,
+                    ""IsUsed"" boolean NOT NULL DEFAULT FALSE,
+                    ""CreatedAt"" timestamp with time zone NOT NULL DEFAULT (now()),
+                    ""ExpiresAt"" timestamp with time zone NOT NULL,
+                    ""ResetTokenExpiresAt"" timestamp with time zone,
+                    CONSTRAINT ""FK_PasswordResetCodes_users_UserId"" FOREIGN KEY (""UserId"") REFERENCES users (""Id"") ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS ""IX_PasswordResetCodes_Email_Code"" ON ""PasswordResetCodes"" (""Email"", ""Code"");
+                CREATE INDEX IF NOT EXISTS ""IX_PasswordResetCodes_ResetToken"" ON ""PasswordResetCodes"" (""ResetToken"");
             ");
         }
         catch

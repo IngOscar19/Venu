@@ -456,6 +456,38 @@ class _LoginScreenState extends State<LoginScreen> {
                             },
                           ),
 
+                          if (!_isRegisterMode) ...[
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () async {
+                                  final updatedEmail = await Navigator.of(context).pushNamed(
+                                    '/forgot-password',
+                                    arguments: _emailController.text.trim(),
+                                  );
+                                  if (updatedEmail is String && updatedEmail.isNotEmpty && mounted) {
+                                    _emailController.text = updatedEmail;
+                                    _passwordController.clear();
+                                  }
+                                },
+                                child: Text(
+                                  '¿Olvidaste tu contraseña?',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: BroncosColors.sunsetOrange,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+
                           if (_isRegisterMode) ...[
                             const SizedBox(height: 16),
                             Row(
